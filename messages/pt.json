@@ -1368,6 +1368,7 @@
         "urlLabel": "URL",
         "headersLabel": "Cabeçalhos",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "Só o proprietário pode adicionar ou alterar uma etapa de webhook.",
         "bodyTemplateLabel": "Modelo do corpo",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "Tipo de correspondência",
@@ -2959,6 +2960,7 @@
       "copyFailed": "falha ao duplicar",
       "invalidActiveConfig": "Não é possível manter a automação ativa com configuração inválida",
       "invalidActivateConfig": "Não é possível ativar a automação com configuração inválida",
+      "webhookOwnerOnly": "Só o proprietário pode adicionar ou alterar uma etapa de webhook.",
       "nameTriggerRequired": "Nome e gatilho são obrigatórios"
     },
     "contacts": {

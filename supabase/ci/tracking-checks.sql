@@ -279,6 +279,39 @@ RESET ROLE;
 ALTER TABLE api_keys ENABLE TRIGGER require_api_key_maker;
 
 -- ------------------------------------------------------------
+-- Webhook steps: only the owner adds or changes one
+-- ------------------------------------------------------------
+INSERT INTO automations (id, user_id, account_id, name, trigger_type)
+SELECT '50000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000a0', account_id, 'Hook', 'new_message_received'
+FROM hospitals WHERE code = 'SRK';
+SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a0');
+SET LOCAL ROLE authenticated;
+INSERT INTO automation_steps (id, automation_id, step_type, step_config, position) VALUES
+  ('51000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000001', 'send_webhook', '{"url":"https://owner.example"}', 0);
+RESET ROLE;
+DO $$
+DECLARE v_user TEXT;
+BEGIN
+  FOREACH v_user IN ARRAY ARRAY['a1', 'a4'] LOOP
+    PERFORM pg_temp.act_as(('00000000-0000-4000-8000-0000000000' || v_user)::uuid);
+    SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.must_fail(v_user || ' adds a webhook step',
+      $q$INSERT INTO automation_steps (automation_id, step_type, step_config, position) VALUES ('50000000-0000-4000-8000-000000000001', 'send_webhook', '{"url":"https://x.example"}', 5)$q$, '%only the owner%');
+    PERFORM pg_temp.must_fail(v_user || ' redirects the webhook',
+      $q$UPDATE automation_steps SET step_config = '{"url":"https://x.example"}' WHERE step_type = 'send_webhook'$q$, '%only the owner%');
+    INSERT INTO automation_steps (automation_id, step_type, step_config, position)
+    VALUES ('50000000-0000-4000-8000-000000000001', 'send_message', '{"url":"https://x.example"}', 5);
+    PERFORM pg_temp.must_fail(v_user || ' turns a message into a webhook',
+      $q$UPDATE automation_steps SET step_type = 'send_webhook' WHERE step_type = 'send_message'$q$, '%only the owner%');
+    UPDATE automation_steps SET position = position + 1 WHERE step_type = 'send_webhook';
+    RESET ROLE;
+  END LOOP;
+  PERFORM pg_temp.must_be('webhook still goes to the owner''s address',
+    (SELECT string_agg(step_config->>'url', ',') = 'https://owner.example' AND max(position) = 2 FROM automation_steps WHERE step_type = 'send_webhook'));
+END;
+$$;
+
+-- ------------------------------------------------------------
 -- Owner: both hospitals, one at a time; API keys survive switching
 -- ------------------------------------------------------------
 SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a0');

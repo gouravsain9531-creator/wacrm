@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 import { supabaseAdmin } from './admin-client'
 
 // ------------------------------------------------------------
@@ -73,6 +75,35 @@ export async function replaceSteps(
     if (error) return error.message
   }
   return null
+}
+
+/**
+ * Whether saving `input` would add a webhook step or change one. Works on
+ * the rows that would be stored, so nesting or a reused id hides nothing.
+ * Moving or removing a step is not a change. Pass null for a new automation.
+ */
+export async function changesWebhookSteps(
+  automationId: string | null,
+  input: BuilderStepInput[],
+): Promise<boolean> {
+  const webhooks = flattenSteps(automationId ?? '', input).filter(
+    (r) => r.step_type === 'send_webhook',
+  )
+  if (webhooks.length === 0) return false
+  if (!automationId) return true
+
+  const { data, error } = await supabaseAdmin()
+    .from('automation_steps')
+    .select('id, step_config')
+    .eq('automation_id', automationId)
+    .eq('step_type', 'send_webhook')
+  if (error) throw new Error(error.message)
+  const stored = new Map(
+    ((data ?? []) as Pick<InsertRow, 'id' | 'step_config'>[]).map((r) => [r.id, r.step_config]),
+  )
+  return webhooks.some(
+    (r) => !stored.has(r.id) || !isDeepStrictEqual(stored.get(r.id), r.step_config),
+  )
 }
 
 export async function insertSteps(

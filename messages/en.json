@@ -1368,6 +1368,7 @@
         "urlLabel": "URL",
         "headersLabel": "Headers",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "Only the owner can add or change a webhook step.",
         "bodyTemplateLabel": "Body template",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "Match type",
@@ -2959,6 +2960,7 @@
       "copyFailed": "copy failed",
       "invalidActiveConfig": "Cannot keep automation active with invalid configuration",
       "invalidActivateConfig": "Cannot activate automation with invalid configuration",
+      "webhookOwnerOnly": "Only the owner can add or change a webhook step.",
       "nameTriggerRequired": "name and trigger_type are required"
     },
     "contacts": {

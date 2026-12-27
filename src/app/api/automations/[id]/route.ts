@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import {
+  changesWebhookSteps,
   loadStepsTree,
   replaceSteps,
   type BuilderStepInput,
@@ -72,9 +73,11 @@ export async function PATCH(
   // requires `agent`, but this route mutates via the service-role client
   // which bypasses RLS, so enforce the role here.
   let accountId: string
+  let role: string
   try {
     const ctx = await requireRole('agent')
     accountId = ctx.accountId
+    role = ctx.role
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -94,6 +97,15 @@ export async function PATCH(
     .maybeSingle()
   if (!existing) {
     return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+  }
+
+  // A webhook step sends patient details to an outside address.
+  if (
+    role !== 'owner' &&
+    Array.isArray(body.steps) &&
+    (await changesWebhookSteps(id, body.steps as BuilderStepInput[]))
+  ) {
+    return NextResponse.json({ error: t('automations.webhookOwnerOnly') }, { status: 403 })
   }
 
   const update: Record<string, unknown> = {}

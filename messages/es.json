@@ -1368,6 +1368,7 @@
         "urlLabel": "URL",
         "headersLabel": "Encabezados",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "Solo el propietario puede añadir o cambiar un paso de webhook.",
         "bodyTemplateLabel": "Plantilla del cuerpo",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "Tipo de coincidencia",
@@ -2959,6 +2960,7 @@
       "copyFailed": "error al duplicar",
       "invalidActiveConfig": "No se puede mantener la automatización activa con una configuración no válida",
       "invalidActivateConfig": "No se puede activar la automatización con una configuración no válida",
+      "webhookOwnerOnly": "Solo el propietario puede añadir o cambiar un paso de webhook.",
       "nameTriggerRequired": "El nombre y el disparador son obligatorios"
     },
     "contacts": {

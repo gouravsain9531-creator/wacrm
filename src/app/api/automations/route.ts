@@ -3,7 +3,11 @@ import { createClient } from '@/lib/supabase/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { getTemplate } from '@/lib/automations/templates'
-import { insertSteps, type BuilderStepInput } from '@/lib/automations/steps-tree'
+import {
+  changesWebhookSteps,
+  insertSteps,
+  type BuilderStepInput,
+} from '@/lib/automations/steps-tree'
 import {
   validateStepsForActivation,
   validateTriggerForActivation,
@@ -31,8 +35,9 @@ export async function POST(request: Request) {
   // Creating an automation is a write — the RLS automations_insert policy
   // requires `agent`, but this route inserts via the service-role client
   // which bypasses RLS, so the role must be enforced here.
+  let role: string
   try {
-    await requireRole('agent')
+    role = (await requireRole('agent')).role
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -86,6 +91,11 @@ export async function POST(request: Request) {
       { error: t('automations.nameTriggerRequired') },
       { status: 400 },
     )
+  }
+
+  // A webhook step sends patient details to an outside address.
+  if (role !== 'owner' && (await changesWebhookSteps(null, effectiveSteps ?? []))) {
+    return NextResponse.json({ error: t('automations.webhookOwnerOnly') }, { status: 403 })
   }
 
   // Block activation of a clearly broken automation up-front instead of

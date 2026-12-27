@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
-import { copySteps } from '@/lib/automations/steps-tree'
+import { changesWebhookSteps, copySteps, loadStepsTree } from '@/lib/automations/steps-tree'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -17,10 +17,12 @@ export async function POST(
   // automations_insert RLS).
   let accountId: string
   let userId: string
+  let role: string
   try {
     const ctx = await requireRole('agent')
     accountId = ctx.accountId
     userId = ctx.userId
+    role = ctx.role
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -39,6 +41,11 @@ export async function POST(
     .maybeSingle()
   if (origErr) return NextResponse.json({ error: origErr.message }, { status: 500 })
   if (!original) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+
+  // The copy would hold a new webhook step.
+  if (role !== 'owner' && (await changesWebhookSteps(null, await loadStepsTree(id)))) {
+    return NextResponse.json({ error: t('automations.webhookOwnerOnly') }, { status: 403 })
+  }
 
   const { data: copy, error: copyErr } = await admin
     .from('automations')

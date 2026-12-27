@@ -35,6 +35,7 @@ import {
   List,
 } from "lucide-react"
 
+import { useAuth } from "@/hooks/use-auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -1277,6 +1278,7 @@ function BranchColumn({
 
 function AddButton({ onPick }: { onPick: (t: AutomationStepType) => void }) {
   const t = useTranslations("Automations.builder")
+  const { isOwner } = useAuth()
   return (
     <div className="relative flex flex-col items-center">
       <div className="h-4 w-[2px] bg-border" aria-hidden />
@@ -1291,7 +1293,7 @@ function AddButton({ onPick }: { onPick: (t: AutomationStepType) => void }) {
           align="start"
           className="max-h-80 min-w-56 overflow-y-auto border-border bg-popover"
         >
-          {ADDABLE_STEPS.map((tp) => {
+          {ADDABLE_STEPS.filter((tp) => isOwner || tp !== "send_webhook").map((tp) => {
             const Icon = STEP_META[tp].icon
             return (
               <DropdownMenuItem key={tp} onClick={() => onPick(tp)}>
@@ -1566,24 +1568,7 @@ function StepEditor({
     case "condition":
       return <ConditionEditor step={step} onChange={onChange} />
     case "send_webhook":
-      return (
-        <>
-          <FieldBlock label={t("config.urlLabel")}>
-            <Input
-              value={(cfg.url as string) ?? ""}
-              onChange={(e) => set({ url: e.target.value })}
-              className="bg-muted text-foreground"
-            />
-          </FieldBlock>
-          <FieldBlock label={t("config.bodyTemplateLabel")}>
-            <Textarea
-              value={(cfg.body_template as string) ?? ""}
-              onChange={(e) => set({ body_template: e.target.value })}
-              className="min-h-20 bg-muted font-mono text-xs text-foreground"
-            />
-          </FieldBlock>
-        </>
-      )
+      return <WebhookEditor step={step} onChange={onChange} />
     case "close_conversation":
       return (
         <p className="text-xs text-muted-foreground">
@@ -1593,6 +1578,44 @@ function StepEditor({
     default:
       return null
   }
+}
+
+function WebhookEditor({
+  step,
+  onChange,
+}: {
+  step: BuilderStep
+  onChange: (s: BuilderStep) => void
+}) {
+  const t = useTranslations("Automations.builder")
+  const { isOwner } = useAuth()
+  const cfg = step.step_config
+  const set = (patch: Record<string, unknown>) =>
+    onChange({ ...step, step_config: { ...cfg, ...patch } })
+
+  return (
+    <>
+      <FieldBlock label={t("config.urlLabel")}>
+        <Input
+          value={(cfg.url as string) ?? ""}
+          disabled={!isOwner}
+          onChange={(e) => set({ url: e.target.value })}
+          className="bg-muted text-foreground"
+        />
+      </FieldBlock>
+      <FieldBlock label={t("config.bodyTemplateLabel")}>
+        <Textarea
+          value={(cfg.body_template as string) ?? ""}
+          disabled={!isOwner}
+          onChange={(e) => set({ body_template: e.target.value })}
+          className="min-h-20 bg-muted font-mono text-xs text-foreground"
+        />
+      </FieldBlock>
+      {!isOwner && (
+        <p className="text-xs text-muted-foreground">{t("config.webhookOwnerOnly")}</p>
+      )}
+    </>
+  )
 }
 
 function FieldBlock({
