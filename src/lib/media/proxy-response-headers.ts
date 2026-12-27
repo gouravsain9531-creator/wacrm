@@ -45,6 +45,14 @@ export function isInlineSafeMimeType(mimeType: string | null): boolean {
   );
 }
 
+const VIEWABLE_EXTENSIONS =
+  /\.(jpe?g|png|webp|gif|aac|amr|m4a|mp3|ogg|oga|opus|mp4|3gpp?)$/i;
+
+/** Whether the browser shows a stored file by itself instead of saving it. */
+export function isViewableFile(path: string): boolean {
+  return VIEWABLE_EXTENSIONS.test(path);
+}
+
 function attachmentDisposition(mediaId: string, mimeType: string): string {
   const extension = extensionForMime(mimeType);
   if (extension === "bin" || !SAFE_MEDIA_ID_PATTERN.test(mediaId)) {

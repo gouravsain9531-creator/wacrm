@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { canDownloadMedia } from '@/lib/auth/roles'
+import { isViewableFile } from '@/lib/media/proxy-response-headers'
 import { requireApiKey } from '@/lib/auth/api-context'
 import { toApiErrorResponse } from '@/lib/api/v1/respond'
 import { getT } from '@/lib/i18n/translate'
@@ -20,18 +22,19 @@ function notFound(): NextResponse {
 
 async function callerAccountId(
   request: Request,
-): Promise<{ accountId: string } | { response: NextResponse }> {
+): Promise<{ accountId: string; canDownload: boolean } | { response: NextResponse }> {
   if (request.headers.get('authorization')) {
     try {
       const ctx = await requireApiKey(request, 'messages:read')
-      return { accountId: ctx.accountId }
+      // Only an owner's key gets this far with 'messages:read'.
+      return { accountId: ctx.accountId, canDownload: true }
     } catch (err) {
       return { response: toApiErrorResponse(err) }
     }
   }
   try {
     const ctx = await getCurrentAccount()
-    return { accountId: ctx.accountId }
+    return { accountId: ctx.accountId, canDownload: canDownloadMedia(ctx.role) }
   } catch (err) {
     return { response: toErrorResponse(err) }
   }
@@ -51,6 +54,11 @@ export async function GET(
 
   if (!(await accountOwnsMedia(ref.owner, caller.accountId, adminMediaAccessDeps))) {
     return notFound()
+  }
+
+  // Opening anything but a photo, sound or video saves it to the device.
+  if (!caller.canDownload && !isViewableFile(ref.path)) {
+    return NextResponse.json({ error: t('media.ownerOnly') }, { status: 403 })
   }
 
   const signed = await adminMediaAccessDeps.signObject(

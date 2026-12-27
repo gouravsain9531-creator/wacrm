@@ -106,7 +106,7 @@ export async function requireApiKey(
 
   if (scope && revealsContacts(scope) && !(await isOwnersKey(row))) {
     throw forbidden(
-      'Only an API key created by the account owner can access contacts'
+      'Only an API key created by the account owner can access contacts and messages'
     );
   }
 

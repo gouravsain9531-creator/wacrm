@@ -40,8 +40,8 @@ key's next request. Revoked keys stay in the list as an audit trail.
 
 A key can do only what its scopes allow. Grant the minimum.
 
-`contacts:read`, `contacts:write`, `conversations:read` and
-`webhooks:manage` give access to contacts, so they work only on a key
+`contacts:read`, `contacts:write`, `conversations:read`, `messages:read` and
+`webhooks:manage` give access to patient data, so they work only on a key
 created by the account's current owner. Other keys get `403 forbidden`.
 
 | Scope                | Allows                                   |

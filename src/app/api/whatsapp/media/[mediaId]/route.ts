@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
-import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
+import { getSessionUser } from '@/lib/auth/session-user'
+import { canDownloadMedia, type AccountRole } from '@/lib/auth/roles'
 import { getMediaUrl, openMediaStream } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
-import { mediaProxyHeaders } from '@/lib/media/proxy-response-headers'
+import { baseMimeType, isInlineSafeMimeType, mediaProxyHeaders } from '@/lib/media/proxy-response-headers'
 import { isMetaMediaId } from '@/lib/whatsapp/meta-media-url'
 
 const t = getT('Api')
@@ -32,7 +33,12 @@ export async function GET(
     if (!limit.success) return rateLimitResponse(limit)
 
     // whatsapp_config is per account, not per user.
-    const accountId = await resolveProfileAccountId(supabase, user.id)
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('account_id, account_role')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    const accountId = profile?.account_id as string | undefined
     if (!accountId) {
       return NextResponse.json(
         { error: t('common.profileNotLinked') },
@@ -64,7 +70,17 @@ export async function GET(
       accessToken,
     })
 
-    const headers = new Headers(mediaProxyHeaders(mediaId, contentType || mediaInfo.mimeType))
+    // Opening anything but a photo, sound or video saves it to the device.
+    const type = contentType || mediaInfo.mimeType
+    if (
+      !canDownloadMedia(profile?.account_role as AccountRole) &&
+      !isInlineSafeMimeType(baseMimeType(type))
+    ) {
+      await stream?.cancel()
+      return NextResponse.json({ error: t('media.ownerOnly') }, { status: 403 })
+    }
+
+    const headers = new Headers(mediaProxyHeaders(mediaId, type))
     if (contentLength !== null) headers.set('Content-Length', String(contentLength))
 
     return new Response(stream, { status: 200, headers })

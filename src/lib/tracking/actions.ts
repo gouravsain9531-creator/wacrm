@@ -1,6 +1,6 @@
 import type { TrackingArea } from '@/lib/auth/roles'
 
-type Kind = 'text' | 'uuid' | 'int' | 'bool' | 'time' | 'list'
+type Kind = 'text' | 'uuid' | 'uuid?' | 'int' | 'bool' | 'time' | 'list'
 
 export interface TrackingAction {
   /** Who may call it; the database function checks again. */
@@ -47,7 +47,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   },
   dashboard: { area: 'dashboard', rpc: 'tracking_dashboard', fields: {} },
   audit: { area: 'audit', rpc: 'tracking_audit', fields: {} },
-  export: { area: 'export', rpc: 'tracking_export', fields: {} },
+  export: { area: 'export', rpc: 'tracking_export', fields: { hospital_id: 'uuid?', all: 'bool' } },
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -77,6 +77,7 @@ function convert(kind: Kind, raw: unknown): unknown {
     case 'text':
       return typeof raw === 'string' && raw.length <= 5000 ? raw : undefined
     case 'uuid':
+    case 'uuid?':
       return typeof raw === 'string' && UUID.test(raw) ? raw : undefined
     case 'int': {
       const n = Number(raw)

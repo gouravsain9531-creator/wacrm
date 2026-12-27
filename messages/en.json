@@ -466,6 +466,7 @@
       "download": "Download",
       "downloadFailed": "Couldn't download the attachment",
       "viewImage": "View image",
+      "ownerOnlyFile": "Only the owner can open or download files",
       "expandVideo": "Expand video",
       "imageAlt": "Shared image"
     },
@@ -3012,6 +3013,7 @@
       "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save."
     },
     "media": {
+      "ownerOnly": "Only the owner can open or download files",
       "idRequired": "Media ID is required",
       "fetchFailed": "Failed to fetch media",
       "notFound": "Media not found"

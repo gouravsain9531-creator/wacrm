@@ -466,6 +466,7 @@
       "download": "Descargar",
       "downloadFailed": "No se pudo descargar el adjunto",
       "viewImage": "Ver imagen",
+      "ownerOnlyFile": "Solo el propietario puede abrir o descargar archivos",
       "expandVideo": "Ampliar video",
       "imageAlt": "Imagen compartida"
     },
@@ -3012,6 +3013,7 @@
       "noWabaId": "No hay ningún WABA ID registrado; los webhooks no se pueden conectar sin él. Agrégalo en el formulario y vuelve a guardar."
     },
     "media": {
+      "ownerOnly": "Solo el propietario puede abrir o descargar archivos",
       "idRequired": "El ID del archivo multimedia es obligatorio",
       "fetchFailed": "Error al obtener el archivo multimedia",
       "notFound": "Archivo multimedia no encontrado"

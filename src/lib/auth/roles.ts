@@ -134,9 +134,9 @@ export function canDeleteRecords(role: AccountRole): boolean {
   return hasMinRole(role, "admin");
 }
 
-/** Owner / admin: save patient photos and files to a device. */
+/** Owner only: save patient photos and files to a device. */
 export function canDownloadMedia(role: AccountRole): boolean {
-  return hasMinRole(role, "admin");
+  return role === "owner";
 }
 
 /** Owner only: export data. */
@@ -146,7 +146,7 @@ export function canExportData(role: AccountRole): boolean {
 
 // Hospital tracking. These roles are not a ladder (a caller must not
 // mark a visit, reception must not log a call), so each screen lists who
-// may use it. The database functions in migration 077 enforce the same
+// may use it. The database functions in migrations 077 and 080 enforce the same
 // lists; keep them in step.
 export const TRACKING_ROLES = {
   calls: ["owner", "admin", "caller", "agent"],

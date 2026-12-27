@@ -466,6 +466,7 @@
       "download": "다운로드",
       "downloadFailed": "첨부파일을 다운로드할 수 없습니다",
       "viewImage": "이미지 보기",
+      "ownerOnlyFile": "소유자만 파일을 열거나 다운로드할 수 있습니다",
       "expandVideo": "동영상 확대",
       "imageAlt": "공유된 이미지"
     },
@@ -3012,6 +3013,7 @@
       "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요."
     },
     "media": {
+      "ownerOnly": "소유자만 파일을 열거나 다운로드할 수 있습니다",
       "idRequired": "미디어 ID는 필수입니다",
       "fetchFailed": "미디어를 가져오지 못했습니다",
       "notFound": "미디어를 찾을 수 없습니다"

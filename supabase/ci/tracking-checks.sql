@@ -209,7 +209,23 @@ SELECT pg_temp.must_fail('viewer opens the queue', $q$SELECT tracking_queue('new
 SELECT pg_temp.must_fail('viewer searches', $q$SELECT tracking_reception_search('TEST')$q$, '%role%');
 SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a4');
 SELECT pg_temp.must_be('admin reads the audit log', jsonb_array_length(tracking_audit()) > 5);
-SELECT pg_temp.must_fail('admin exports', 'SELECT tracking_export()', '%role%');
+DO $$
+DECLARE v_user TEXT; v_call TEXT;
+BEGIN
+  -- caller, reception, viewer, admin of SRK, then caller and reception of Amritam
+  FOREACH v_user IN ARRAY ARRAY['a1', 'a2', 'a3', 'a4', 'b1', 'b2'] LOOP
+    PERFORM pg_temp.act_as(('00000000-0000-4000-8000-0000000000' || v_user)::uuid);
+    FOREACH v_call IN ARRAY ARRAY[
+      'tracking_export()', 'tracking_export(p_all => TRUE)',
+      $q$tracking_export('20000000-0000-4000-8000-00000000000a')$q$,
+      $q$tracking_export('20000000-0000-4000-8000-00000000000b')$q$
+    ] LOOP
+      PERFORM pg_temp.must_fail(v_user || ' calls ' || v_call, 'SELECT ' || v_call, '%role%');
+    END LOOP;
+  END LOOP;
+END;
+$$;
+SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a4');
 SELECT pg_temp.must_fail('admin switches hospital', $q$SELECT switch_hospital('20000000-0000-4000-8000-00000000000b')$q$, '%access%');
 RESET ROLE;
 
@@ -322,6 +338,13 @@ DO $$
 BEGIN
   PERFORM pg_temp.must_be('owner sees both hospitals', (SELECT count(*) FROM my_hospitals()) = 2);
   PERFORM pg_temp.must_be('owner exports SRK', jsonb_array_length(tracking_export()) = 2);
+  PERFORM pg_temp.must_be('owner exports Amritam without switching',
+    (SELECT count(*) = 1 AND bool_and(r->>'hospital' = 'Amritam' AND r->>'patient_mobile' IS NOT NULL)
+     FROM jsonb_array_elements(tracking_export('20000000-0000-4000-8000-00000000000b')) r));
+  PERFORM pg_temp.must_be('owner exports both hospitals in one file',
+    (SELECT string_agg(r->>'hospital', ',') = 'Amritam,SRK,SRK' FROM jsonb_array_elements(tracking_export(p_all => TRUE)) r));
+  PERFORM pg_temp.must_fail('owner exports a hospital that is not theirs',
+    $q$SELECT tracking_export('20000000-0000-4000-8000-0000000000ff')$q$, '%role%');
   PERFORM pg_temp.must_be('owner dashboard compares both', jsonb_array_length(tracking_dashboard()->'hospitals') = 2);
   PERFORM pg_temp.must_be('visited leads leave the call queues', (SELECT q->'counts'->>'visited' = '2' AND q->'counts'->>'followup' = '0'
     AND q->'counts'->>'tomorrow' = '0' FROM tracking_queue('visited') q));
@@ -336,7 +359,31 @@ END;
 $$;
 RESET ROLE;
 SELECT pg_temp.must_be('API key survived', (SELECT revoked_at IS NULL FROM api_keys WHERE key_hash = 'h'));
-SELECT pg_temp.must_be('exports are audited', (SELECT count(*) FROM tracking_audit_log WHERE action = 'export' AND actor_name <> '') = 2);
+SELECT pg_temp.must_be('exports are audited', (SELECT count(*) FROM tracking_audit_log WHERE action = 'export' AND actor_name <> '') = 5);
+SELECT pg_temp.must_be('a combined export is in the log of each hospital',
+  (SELECT string_agg(h.code || ':' || (l.details->>'rows'), ',' ORDER BY h.code) = 'AMR:1,SRK:2'
+   FROM tracking_audit_log l JOIN hospitals h ON h.id = l.hospital_id
+   WHERE l.action = 'export' AND (l.details->>'combined')::boolean));
+
+-- ------------------------------------------------------------
+-- Files: only the owner reads the store with their own login
+-- ------------------------------------------------------------
+INSERT INTO storage.objects (bucket_id, name, owner)
+SELECT 'chat-media', 'account-' || account_id || '/' || f, o::uuid
+FROM hospitals, (VALUES ('report.pdf', NULL), ('own.pdf', '00000000-0000-4000-8000-0000000000a4')) v(f, o)
+WHERE code = 'SRK';
+DO $$
+DECLARE v RECORD; n INTEGER;
+BEGIN
+  FOR v IN SELECT * FROM (VALUES ('a0', 2), ('a1', 0), ('a2', 0), ('a3', 0), ('a4', 1), ('b1', 0)) x(u, want) LOOP
+    PERFORM pg_temp.act_as(('00000000-0000-4000-8000-0000000000' || v.u)::uuid);
+    SET LOCAL ROLE authenticated;
+    SELECT count(*) INTO n FROM storage.objects WHERE bucket_id = 'chat-media';
+    RESET ROLE;
+    PERFORM pg_temp.must_be(v.u || ' reads ' || n || ' stored files', n = v.want);
+  END LOOP;
+END;
+$$;
 SELECT pg_temp.must_be('views are audited', (SELECT count(*) FROM tracking_audit_log WHERE action = 'view') >= 2);
 
 -- Signed out: nothing at all.

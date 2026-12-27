@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/account', async (original) => ({
 }))
 
 import { POST } from '@/app/api/tracking/[action]/route'
-import { ACCOUNT_ROLES, canOpenPath, canUseTracking, homePath } from '@/lib/auth/roles'
+import { ACCOUNT_ROLES, canDownloadMedia, canExportData, canOpenPath, canUseTracking, homePath } from '@/lib/auth/roles'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { stagesFor } from './constants'
 import { csvCell, toCsv } from './csv'
@@ -103,6 +103,30 @@ describe('tracking API: input and errors', () => {
     res = await call('arrive', { lead_id: LEAD })
     expect(res.status).toBe(500)
     expect(JSON.stringify(await res.json())).not.toContain('secret')
+  })
+
+  it('passes on which hospital to export, and nothing malformed', async () => {
+    await call('export', { hospital_id: LEAD })
+    expect(h.rpc).toHaveBeenLastCalledWith('tracking_export', { p_hospital_id: LEAD, p_all: null })
+    await call('export', { all: true })
+    expect(h.rpc).toHaveBeenLastCalledWith('tracking_export', { p_hospital_id: null, p_all: true })
+    h.rpc.mockClear()
+    expect((await call('export', { hospital_id: 'nope' })).status).toBe(400)
+    expect((await call('export', { all: 'yes' })).status).toBe(400)
+    expect(h.rpc).not.toHaveBeenCalled()
+  })
+
+  it('refuses staff every kind of export before the database is asked', async () => {
+    for (const role of ACCOUNT_ROLES.filter((r) => r !== 'owner')) {
+      h.role = role
+      for (const what of [{}, { hospital_id: LEAD }, { all: true }]) {
+        expect((await call('export', what)).status, role).toBe(403)
+      }
+      expect(canExportData(role), role).toBe(false)
+      expect(canDownloadMedia(role), role).toBe(false)
+    }
+    expect(h.rpc).not.toHaveBeenCalled()
+    expect(canExportData('owner') && canDownloadMedia('owner')).toBe(true)
   })
 
   it('exports a CSV file', async () => {

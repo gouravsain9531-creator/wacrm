@@ -67,9 +67,28 @@ function HospitalDashboard({ role }: { role: AccountRole }) {
           {data.hospital.is_test ? <TestBadge /> : null}
         </div>
         {canUseTracking(role, "export") ? (
-          <Button variant="outline" className="h-10" disabled={busy} onClick={() => void run(downloadExport)}>
-            <Download /> Export CSV
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              className="h-10"
+              disabled={busy}
+              onClick={() =>
+                void run(() => downloadExport({ hospital_id: data.hospital.id }, data.hospital.name))
+              }
+            >
+              <Download /> Export this hospital
+            </Button>
+            {data.hospitals.length > 1 ? (
+              <Button
+                variant="outline"
+                className="h-10"
+                disabled={busy}
+                onClick={() => void run(() => downloadExport({ all: true }, "all hospitals"))}
+              >
+                <Download /> Export all hospitals
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {error ? <ErrorNote>{error}</ErrorNote> : null}
@@ -247,7 +266,7 @@ function describe({ action, entity, lead_code, details: d }: AuditRow): string {
       }
       break;
     case "export":
-      return `exported ${d.rows} leads`;
+      return `exported ${d.rows} leads${d.combined ? ", together with all hospitals" : ""}`;
     case "change":
       if (lead_code) return `${text("event") || "changed"} ${lead_code}${moved}`;
       break;

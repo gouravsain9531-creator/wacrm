@@ -26,13 +26,14 @@ export const API_SCOPES = [
 export type ApiScope = (typeof API_SCOPES)[number];
 
 /**
- * Scopes that let a caller read contacts: directly, inside each
+ * Scopes that let a caller read patient data: contacts, messages and files, inside each
  * conversation, echoed back by a write, or streamed to a webhook.
  */
 const CONTACT_SCOPES: readonly ApiScope[] = [
   'contacts:read',
   'contacts:write',
   'conversations:read',
+  'messages:read',
   'webhooks:manage',
 ];
 

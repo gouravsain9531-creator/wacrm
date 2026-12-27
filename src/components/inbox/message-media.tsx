@@ -265,6 +265,21 @@ export function MediaDocumentBubble({
   const { downloading, download } = useMediaDownload(message, t);
   const canDownload = useCan("download-media");
 
+  if (!canDownload) {
+    return (
+      <div
+        title={t("ownerOnlyFile")}
+        className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+      >
+        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0">
+          <span className="block truncate">{message.content_text || t("document")}</span>
+          <span className="block text-xs text-muted-foreground">{t("ownerOnlyFile")}</span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center gap-2">
       <a
@@ -272,7 +287,7 @@ export function MediaDocumentBubble({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => {
-          if (!canDownload || !shouldDownloadDocumentClick(message.media_url, event)) return;
+          if (!shouldDownloadDocumentClick(message.media_url, event)) return;
           event.preventDefault();
           void download();
         }}

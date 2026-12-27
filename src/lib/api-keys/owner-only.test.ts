@@ -62,6 +62,8 @@ import { GET as listContacts, POST as createContact } from '@/app/api/v1/contact
 import { GET as getContact, PATCH as patchContact } from '@/app/api/v1/contacts/[id]/route'
 import { GET as listConversations } from '@/app/api/v1/conversations/route'
 import { GET as getConversation } from '@/app/api/v1/conversations/[id]/route'
+import { GET as listMessages } from '@/app/api/v1/conversations/[id]/messages/route'
+import { GET as getFile } from '@/app/api/media/[bucket]/[...path]/route'
 import { GET as listWebhooks, POST as createWebhook } from '@/app/api/v1/webhooks/route'
 import { GET as me } from '@/app/api/v1/me/route'
 import { ACCOUNT_ROLES } from '@/lib/auth/roles'
@@ -115,6 +117,8 @@ describe('reading contacts with a key that already exists', () => {
     ['update contact', () => patchContact(request('PATCH'), ID)],
     ['list conversations', () => listConversations(request())],
     ['one conversation', () => getConversation(request(), ID)],
+    ['messages', () => listMessages(request(), ID)],
+    ['a chat file', () => getFile(request(), { params: Promise.resolve({ bucket: 'chat-media', path: ['a', 'b.jpg'] }) })],
     ['list webhooks', () => listWebhooks(request())],
     ['create webhook', () => createWebhook(request('POST'))],
   ]

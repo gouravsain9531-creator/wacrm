@@ -77,6 +77,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 }
 
 const EXPORT_COLUMNS = [
+  'hospital',
   'lead_code', 'patient_name', 'age', 'patient_mobile', 'attendant_mobile', 'source', 'campaign',
   'ad_id', 'meta_lead_id', 'ctwa_clid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
   'utm_content', 'department', 'problem', 'area', 'city', 'stage', 'lost_reason', 'tags',

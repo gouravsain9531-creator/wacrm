@@ -4,12 +4,16 @@ export async function tracking<T>(action: string, body: Record<string, unknown> 
   return (await res.json()) as T
 }
 
-export async function downloadExport(): Promise<void> {
-  const res = await post('export', {})
+/** Save leads as a file: one hospital, or every hospital of the owner. */
+export async function downloadExport(
+  what: { hospital_id: string } | { all: true },
+  name: string,
+): Promise<void> {
+  const res = await post('export', what)
   const url = URL.createObjectURL(await res.blob())
   const link = document.createElement('a')
   link.href = url
-  link.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`
+  link.download = `leads-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${new Date().toISOString().slice(0, 10)}.csv`
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
