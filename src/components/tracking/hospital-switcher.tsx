@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useHospitals } from "@/hooks/use-hospitals";
 import { switchHospital } from "@/lib/tracking/client";
+import { ANY_HOSPITAL, remember } from "@/lib/tracking/menu";
 import { Select } from "./ui";
 
 /** Which hospital is on screen; a choice only for an owner of several. */
@@ -18,6 +19,8 @@ export function HospitalSwitcher() {
 
   const change = async (id: string) => {
     setBusy(true);
+    // Only an owner has several, and the page reloads on the other one.
+    remember({ accountId: ANY_HOSPITAL, role: "owner" });
     try {
       await switchHospital(id, home);
     } catch (err) {

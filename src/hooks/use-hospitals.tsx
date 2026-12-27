@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { canOpenPath, homePath } from "@/lib/auth/roles";
+import { homePath } from "@/lib/auth/roles";
+import { canOpenPage, isTracked, parseRemembered, readRemembered, remember } from "@/lib/tracking/menu";
 import type { Hospital } from "@/lib/tracking/types";
 
 interface HospitalsValue {
@@ -24,19 +25,21 @@ const HospitalsContext = createContext<HospitalsValue>({
   home: "/dashboard",
 });
 
-const TRACKING_PAGES = ["/tracking", "/calls", "/reception"];
+const noSubscription = () => () => {};
 
 export function HospitalsProvider({ children }: { children: ReactNode }) {
   const { accountId, accountRole } = useAuth();
   // Remembers which account the answer belongs to, so a new account reads
   // as "loading" straight away instead of showing the old list.
-  const [loaded, setLoaded] = useState<{ accountId: string; hospitals: Hospital[] } | null>(null);
+  // `hospitals` is null when the request failed.
+  const [loaded, setLoaded] = useState<{ accountId: string; hospitals: Hospital[] | null } | null>(null);
+  const stored = useSyncExternalStore(noSubscription, readRemembered, () => null);
 
   useEffect(() => {
     if (!accountId) return;
     let cancelled = false;
     void (async () => {
-      let hospitals: Hospital[] = [];
+      let hospitals: Hospital[] | null = null;
       try {
         const res = await fetch("/api/hospitals", { cache: "no-store" });
         if (res.ok) hospitals = ((await res.json()) as { hospitals: Hospital[] }).hospitals;
@@ -50,30 +53,31 @@ export function HospitalsProvider({ children }: { children: ReactNode }) {
     };
   }, [accountId]);
 
+  useEffect(() => {
+    if (!accountId || !accountRole || loaded?.accountId !== accountId || !loaded.hospitals) return;
+    const isHospital = loaded.hospitals.some((h) => h.is_current);
+    remember(isHospital ? { accountId, role: accountRole } : null);
+  }, [accountId, accountRole, loaded]);
+
   const value = useMemo<HospitalsValue>(() => {
     const ready = !!accountId && loaded?.accountId === accountId;
-    const hospitals = ready ? loaded.hospitals : [];
+    const answer = ready ? loaded.hospitals : null;
+    const hospitals = answer ?? [];
     const current = hospitals.find((h) => h.is_current) ?? null;
-    // An account that is not a hospital keeps the plain CRM, except that
-    // reception never had any CRM pages to begin with.
-    const tracked = !!current || accountRole === "reception";
+    const state = {
+      accountId,
+      role: accountRole,
+      isHospital: answer && !!current,
+      remembered: parseRemembered(stored),
+    };
     return {
       hospitals,
       current,
       loading: !!accountId && !ready,
-      canOpen: (pathname) => {
-        if (!accountRole) return true;
-        const isTracking = TRACKING_PAGES.some(
-          (page) => pathname === page || pathname.startsWith(`${page}/`),
-        );
-        if (isTracking) return tracked && canOpenPath(accountRole, pathname);
-        // Until the list is in, hold staff back rather than flash a CRM page.
-        if (!tracked && ready) return true;
-        return canOpenPath(accountRole, pathname);
-      },
-      home: accountRole && tracked ? homePath(accountRole) : "/dashboard",
+      canOpen: (pathname) => canOpenPage(state, pathname),
+      home: accountRole && isTracked(state) ? homePath(accountRole) : "/dashboard",
     };
-  }, [accountId, accountRole, loaded]);
+  }, [accountId, accountRole, loaded, stored]);
 
   return <HospitalsContext.Provider value={value}>{children}</HospitalsContext.Provider>;
 }
