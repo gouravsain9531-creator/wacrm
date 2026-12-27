@@ -6,6 +6,7 @@ const TEAMMATE = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 const STRANGER = 'ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee'
 
 const h = vi.hoisted(() => ({
+  role: 'owner',
   session: 'member' as 'member' | 'none',
   apiKeyAccount: null as string | null,
   signed: [] as { bucket: string; path: string; ttl: number }[],
@@ -15,7 +16,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: vi.fn(async () => {
     if (h.session === 'none') throw Object.assign(new Error('unauthorized'), { status: 401 })
-    return { accountId: ACCOUNT, userId: TEAMMATE }
+    return { accountId: ACCOUNT, userId: TEAMMATE, role: h.role }
   }),
   toErrorResponse: vi.fn((err: { status?: number }) =>
     Response.json({ error: 'auth' }, { status: err.status ?? 500 }),
@@ -80,6 +81,7 @@ function call(bucket: string, path: string[], headers: Record<string, string> = 
 }
 
 beforeEach(() => {
+  h.role = 'owner'
   h.session = 'member'
   h.apiKeyAccount = null
   h.signed = []
@@ -124,6 +126,19 @@ describe('GET /api/media/[bucket]/[...path]', () => {
     const res = await call('chat-media', path)
     expect(res.status).toBe(404)
     expect(h.signed).toHaveLength(0)
+  })
+
+  it.each(['admin', 'caller', 'agent', 'reception', 'viewer'])('refuses %s a document, but shows photos', async (role) => {
+    h.role = role
+    for (const file of ['report.pdf', 'report.docx', 'noextension', 'photo.jpg.html']) {
+      expect((await call('chat-media', [`account-${ACCOUNT}`, file])).status, file).toBe(403)
+    }
+    expect(h.signed).toHaveLength(0)
+    expect((await call('chat-media', [`account-${ACCOUNT}`, 'photo.JPG'])).status).toBe(302)
+  })
+
+  it('gives the owner documents', async () => {
+    expect((await call('chat-media', [`account-${ACCOUNT}`, 'report.pdf'])).status).toBe(302)
   })
 
   it('refuses buckets outside the media set', async () => {

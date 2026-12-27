@@ -72,10 +72,14 @@ export async function GET() {
  * first), then stores the key AES-256-GCM-encrypted. When `api_key` is
  * omitted the existing stored key is reused (the form sends it only
  * when the user re-enters it).
+ *
+ * Patient chats go to whichever provider, address and key are set here,
+ * so only the owner can change those. An admin can change the rest, and
+ * can clear the embeddings key, which only stops data going out.
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin')
+    const { supabase, accountId, userId, role } = await requireRole('admin')
 
     const limit = checkRateLimit(`ai-config:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
@@ -156,6 +160,12 @@ export async function POST(request: Request) {
         return bad(err instanceof AiError ? err.message : t('ai.baseUrlInvalid'))
       }
       baseUrl = candidate
+    }
+    if (
+      role !== 'owner' &&
+      (rawKey || rawEmbeddingsKey || !canReuseStoredAiKey(existing, provider, baseUrl))
+    ) {
+      return NextResponse.json({ error: t('ai.providerOwnerOnly') }, { status: 403 })
     }
     if (rawKey) {
       apiKeyPlain = rawKey

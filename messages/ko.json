@@ -41,7 +41,12 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "tracking": "병원 대시보드",
+    "calls": "전화 상담",
+    "reception": "접수",
+    "roleCaller": "전화 상담원",
+    "roleReception": "접수 담당"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -58,7 +63,10 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "tracking": "병원 대시보드",
+    "calls": "전화 상담",
+    "reception": "접수"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -458,6 +466,7 @@
       "download": "다운로드",
       "downloadFailed": "첨부파일을 다운로드할 수 없습니다",
       "viewImage": "이미지 보기",
+      "ownerOnlyFile": "소유자만 파일을 열거나 다운로드할 수 있습니다",
       "expandVideo": "동영상 확대",
       "imageAlt": "공유된 이미지"
     },
@@ -1360,6 +1369,7 @@
         "urlLabel": "URL",
         "headersLabel": "헤더",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "웹훅 단계는 소유자만 추가하거나 변경할 수 있습니다.",
         "bodyTemplateLabel": "본문 템플릿",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "일치 유형",
@@ -1900,7 +1910,11 @@
       "viewer": "뷰어",
       "viewerHint": "앱 전체를 읽기 전용으로 열람",
       "owner": "소유자",
-      "ownerHint": "계정과 결제에 대한 전체 권한"
+      "ownerHint": "계정과 결제에 대한 전체 권한",
+      "caller": "전화 상담원",
+      "callerHint": "전화, WhatsApp 답장 및 후속 관리, 삭제 및 내보내기 불가",
+      "reception": "접수 담당",
+      "receptionHint": "검색, 도착 처리 및 UHID만"
     },
     "whatsapp": {
       "title": "WhatsApp 연결",
@@ -2150,7 +2164,7 @@
       "newApiKey": "새 API 키",
       "noApiKeys": "아직 API 키가 없습니다.",
       "createOneHint": "<bold>새 API 키</bold>를 클릭해 만드세요.",
-      "askAdminHint": "관리자에게 생성을 요청하세요.",
+      "askOwnerHint": "소유자만 만들 수 있습니다.",
       "revoked": "취소됨",
       "expired": "만료됨",
       "noScopes": "권한 범위 없음",
@@ -2212,6 +2226,7 @@
     "aiConfig": {
       "title": "에이전트 설정",
       "description": "OpenAI, Anthropic 또는 OpenAI 호환 API 키를 직접 사용하세요. wacrm은 입력한 키로 제공업체를 직접 호출하므로 좌석당 AI 요금이 없으며 데이터는 그대로 유지됩니다. 받은 키는 받은편지함 AI 초안, 자동 응답 봇, Playground에 사용됩니다.",
+      "providerOwnerOnly": "AI 제공업체, 주소, API 키는 소유자만 변경할 수 있습니다.",
       "adminOnlyConfig": "관리자와 소유자만 AI 설정을 변경할 수 있습니다.",
       "loadFailed": "AI 설정을 불러오지 못했습니다",
       "providerAndKey": "공급자 & 키",
@@ -2326,7 +2341,9 @@
     "creating": "계정 만드는 중...",
     "submit": "계정 만들기",
     "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "inviteOnlyTitle": "초대 전용",
+    "inviteOnlyDesc": "새 계정은 초대로만 만들 수 있습니다. 병원 소유자 또는 관리자에게 초대 링크를 요청하세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
@@ -2645,7 +2662,9 @@
         "owner": "소유자",
         "admin": "관리자",
         "agent": "상담원",
-        "viewer": "뷰어"
+        "viewer": "뷰어",
+        "caller": "전화 상담원",
+        "reception": "접수 담당"
       }
     },
     "rateLimitExceeded": "요청 한도를 초과했습니다",
@@ -2896,6 +2915,7 @@
       "pausedRequired": "paused(불리언)는 필수입니다",
       "updateConversationFailed": "대화를 업데이트하지 못했습니다",
       "loadConfigFailed": "AI 설정을 불러오지 못했습니다",
+      "providerOwnerOnly": "AI 제공업체, 주소, API 키는 소유자만 변경할 수 있습니다.",
       "providerInvalid": "제공자는 \"openai\", \"anthropic\" 또는 \"openai_compatible\"이어야 합니다",
       "baseUrlRequired": "openai_compatible에는 base_url이 필수입니다",
       "baseUrlInvalid": "base_url은 올바른 http(s) URL이어야 합니다",
@@ -2943,6 +2963,7 @@
       "copyFailed": "복제하지 못했습니다",
       "invalidActiveConfig": "잘못된 설정으로는 자동화를 활성 상태로 유지할 수 없습니다",
       "invalidActivateConfig": "잘못된 설정으로는 자동화를 활성화할 수 없습니다",
+      "webhookOwnerOnly": "웹훅 단계는 소유자만 추가하거나 변경할 수 있습니다.",
       "nameTriggerRequired": "이름과 트리거는 필수입니다"
     },
     "contacts": {
@@ -2992,6 +3013,7 @@
       "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요."
     },
     "media": {
+      "ownerOnly": "소유자만 파일을 열거나 다운로드할 수 있습니다",
       "idRequired": "미디어 ID는 필수입니다",
       "fetchFailed": "미디어를 가져오지 못했습니다",
       "notFound": "미디어를 찾을 수 없습니다"

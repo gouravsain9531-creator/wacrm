@@ -3,7 +3,7 @@
 //
 // Mirrors the `account_role_enum` Postgres type from migration
 // 017_account_sharing.sql. The hierarchy is intentionally a flat
-// ordinal (owner=4 … viewer=1) — it matches the same CASE
+// ordinal (owner=4 … reception=0) — it matches the same CASE
 // expression the `is_account_member(account_id, min_role)` SQL
 // helper uses, so server-side TypeScript guards and database-side
 // RLS speak the same language.
@@ -15,12 +15,23 @@
 // changes a one-file diff.
 // ============================================================
 
-export type AccountRole = "owner" | "admin" | "agent" | "viewer";
+//
+// `caller` and `reception` come from migration 075. `agent` is the
+// original name for what is now a caller; existing rows keep working.
+export type AccountRole =
+  | "owner"
+  | "admin"
+  | "agent"
+  | "caller"
+  | "viewer"
+  | "reception";
 
 /** Ordered list of every valid role, lowest privilege first. */
 export const ACCOUNT_ROLES: readonly AccountRole[] = [
+  "reception",
   "viewer",
   "agent",
+  "caller",
   "admin",
   "owner",
 ] as const;
@@ -36,9 +47,14 @@ export function roleRank(role: AccountRole): number {
     case "admin":
       return 3;
     case "agent":
+    case "caller":
       return 2;
     case "viewer":
       return 1;
+    // Below viewer on purpose: the front desk works only through the
+    // reception screen and has no access to the inbox or contacts.
+    case "reception":
+      return 0;
   }
 }
 
@@ -106,4 +122,67 @@ export function canDeleteAccount(role: AccountRole): boolean {
 /** Owner only: hand the account to another member. */
 export function canTransferOwnership(role: AccountRole): boolean {
   return role === "owner";
+}
+
+/** Owner / admin: bulk messaging. Calling staff write to one patient at a time. */
+export function canSendBroadcasts(role: AccountRole): boolean {
+  return hasMinRole(role, "admin");
+}
+
+/** Owner / admin: delete records. Staff never delete. */
+export function canDeleteRecords(role: AccountRole): boolean {
+  return hasMinRole(role, "admin");
+}
+
+/** Owner only: save patient photos and files to a device. */
+export function canDownloadMedia(role: AccountRole): boolean {
+  return role === "owner";
+}
+
+/** Owner only: export data. */
+export function canExportData(role: AccountRole): boolean {
+  return role === "owner";
+}
+
+// Hospital tracking. These roles are not a ladder (a caller must not
+// mark a visit, reception must not log a call), so each screen lists who
+// may use it. The database functions in migrations 077 and 080 enforce the same
+// lists; keep them in step.
+export const TRACKING_ROLES = {
+  calls: ["owner", "admin", "caller", "agent"],
+  reception: ["owner", "admin", "reception"],
+  dashboard: ["owner", "admin", "viewer"],
+  postVisit: ["owner", "admin"],
+  audit: ["owner", "admin"],
+  export: ["owner"],
+} as const satisfies Record<string, readonly AccountRole[]>;
+
+export type TrackingArea = keyof typeof TRACKING_ROLES;
+
+export function canUseTracking(role: AccountRole, area: TrackingArea): boolean {
+  return (TRACKING_ROLES[area] as readonly AccountRole[]).includes(role);
+}
+
+/** Where a role lands after signing in, and where it is sent back to. */
+export function homePath(role: AccountRole): string {
+  if (role === "reception") return "/reception";
+  if (role === "caller" || role === "agent") return "/calls";
+  return "/dashboard";
+}
+
+const CALLER_PATHS = ["/calls", "/inbox", "/notifications", "/contacts", "/settings"];
+const STAFF_PATHS: Partial<Record<AccountRole, readonly string[]>> = {
+  reception: ["/reception", "/settings"],
+  caller: CALLER_PATHS,
+  agent: CALLER_PATHS,
+};
+
+/** Whether a role has any use for a page. Access itself is enforced by RLS. */
+export function canOpenPath(role: AccountRole, pathname: string): boolean {
+  const within = (path: string) =>
+    pathname === path || pathname.startsWith(`${path}/`);
+  if (within("/calls")) return canUseTracking(role, "calls");
+  if (within("/reception")) return canUseTracking(role, "reception");
+  if (within("/tracking")) return canUseTracking(role, "dashboard");
+  return STAFF_PATHS[role]?.some(within) ?? true;
 }

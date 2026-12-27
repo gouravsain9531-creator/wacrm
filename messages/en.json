@@ -41,7 +41,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tracking": "Hospital dashboard",
+    "calls": "Calls",
+    "reception": "Reception",
+    "roleCaller": "Caller",
+    "roleReception": "Reception"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -58,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tracking": "Hospital dashboard",
+    "calls": "Calls",
+    "reception": "Reception"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -458,6 +466,7 @@
       "download": "Download",
       "downloadFailed": "Couldn't download the attachment",
       "viewImage": "View image",
+      "ownerOnlyFile": "Only the owner can open or download files",
       "expandVideo": "Expand video",
       "imageAlt": "Shared image"
     },
@@ -1360,6 +1369,7 @@
         "urlLabel": "URL",
         "headersLabel": "Headers",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "Only the owner can add or change a webhook step.",
         "bodyTemplateLabel": "Body template",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "Match type",
@@ -1900,7 +1910,11 @@
       "viewer": "Viewer",
       "viewerHint": "Read-only across the app",
       "owner": "Owner",
-      "ownerHint": "Full control over account and billing"
+      "ownerHint": "Full control over account and billing",
+      "caller": "Caller",
+      "callerHint": "Calls, WhatsApp replies and follow-ups; no delete or export",
+      "reception": "Reception",
+      "receptionHint": "Search, arrival and UHID only"
     },
     "whatsapp": {
       "title": "WhatsApp connection",
@@ -2150,7 +2164,7 @@
       "newApiKey": "New API key",
       "noApiKeys": "No API keys yet.",
       "createOneHint": "Click <bold>New API key</bold> to create one.",
-      "askAdminHint": "Ask an admin to create one.",
+      "askOwnerHint": "Only the owner can create one.",
       "revoked": "Revoked",
       "expired": "Expired",
       "noScopes": "No scopes",
@@ -2212,6 +2226,7 @@
     "aiConfig": {
       "title": "Agent setup",
       "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. wacrm calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
+      "providerOwnerOnly": "Only the owner can change the AI provider, its address and the API keys.",
       "adminOnlyConfig": "Only admins and owners can change the AI configuration.",
       "loadFailed": "Failed to load AI configuration",
       "providerAndKey": "Provider & key",
@@ -2326,7 +2341,9 @@
     "creating": "Creating account...",
     "submit": "Create account",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "inviteOnlyTitle": "Invitation only",
+    "inviteOnlyDesc": "New logins are created by invitation. Ask your hospital owner or admin for an invite link."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
@@ -2645,7 +2662,9 @@
         "owner": "owner",
         "admin": "admin",
         "agent": "agent",
-        "viewer": "viewer"
+        "viewer": "viewer",
+        "caller": "caller",
+        "reception": "reception"
       }
     },
     "rateLimitExceeded": "Rate limit exceeded",
@@ -2896,6 +2915,7 @@
       "pausedRequired": "paused (boolean) is required",
       "updateConversationFailed": "Failed to update conversation",
       "loadConfigFailed": "Failed to load AI configuration",
+      "providerOwnerOnly": "Only the owner can change the AI provider, its address and the API keys.",
       "providerInvalid": "provider must be \"openai\", \"anthropic\", or \"openai_compatible\"",
       "baseUrlRequired": "base_url is required for openai_compatible",
       "baseUrlInvalid": "base_url must be a valid http(s) URL",
@@ -2943,6 +2963,7 @@
       "copyFailed": "copy failed",
       "invalidActiveConfig": "Cannot keep automation active with invalid configuration",
       "invalidActivateConfig": "Cannot activate automation with invalid configuration",
+      "webhookOwnerOnly": "Only the owner can add or change a webhook step.",
       "nameTriggerRequired": "name and trigger_type are required"
     },
     "contacts": {
@@ -2992,6 +3013,7 @@
       "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save."
     },
     "media": {
+      "ownerOnly": "Only the owner can open or download files",
       "idRequired": "Media ID is required",
       "fetchFailed": "Failed to fetch media",
       "notFound": "Media not found"

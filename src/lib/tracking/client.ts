@@ -1,0 +1,53 @@
+/** Call one of the hospital screens' server actions. Throws with a readable message. */
+export async function tracking<T>(action: string, body: Record<string, unknown> = {}): Promise<T> {
+  const res = await post(action, body)
+  return (await res.json()) as T
+}
+
+/** Save leads as a file: one hospital, or every hospital of the owner. */
+export async function downloadExport(
+  what: { hospital_id: string } | { all: true },
+  name: string,
+): Promise<void> {
+  const res = await post('export', what)
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `leads-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// Always POST: names and mobiles belong in a body, not in URLs that end up
+// in browser history and server logs.
+async function post(action: string, body: Record<string, unknown>): Promise<Response> {
+  let res: Response
+  try {
+    res = await fetch(`/api/tracking/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('No connection. Check the internet and try again.')
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null
+    throw new Error(data?.error ?? 'Something went wrong. Try again.')
+  }
+  return res
+}
+
+/** Move an owner to another hospital, then reload so no old data stays on screen. */
+export async function switchHospital(hospitalId: string, path: string): Promise<void> {
+  const res = await fetch('/api/hospitals/switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hospital_id: hospitalId }),
+  })
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null
+    throw new Error(data?.error ?? 'Could not switch hospital')
+  }
+  window.location.assign(path)
+}

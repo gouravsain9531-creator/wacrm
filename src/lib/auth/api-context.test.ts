@@ -14,8 +14,10 @@ vi.mock("@/lib/flows/admin-client", () => ({
 // Mock the store so we control which row a hash resolves to.
 const findActiveKeyByHash = vi.fn<(hash: string) => Promise<ApiKeyRow | null>>();
 const touchLastUsed = vi.fn();
+const isOwnersKey = vi.fn<(row: ApiKeyRow) => Promise<boolean>>();
 vi.mock("@/lib/api-keys/store", () => ({
   findActiveKeyByHash: (hash: string) => findActiveKeyByHash(hash),
+  isOwnersKey: (row: ApiKeyRow) => isOwnersKey(row),
   touchLastUsed: (id: string, accountId: string) => touchLastUsed(id, accountId),
 }));
 
@@ -47,6 +49,7 @@ beforeEach(() => {
   __resetRateLimitForTests();
   findActiveKeyByHash.mockReset();
   touchLastUsed.mockReset();
+  isOwnersKey.mockReset().mockResolvedValue(true);
 });
 
 afterEach(() => {

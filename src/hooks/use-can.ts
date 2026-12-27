@@ -3,7 +3,11 @@
 import { useAuth } from "@/hooks/use-auth";
 import {
   canDeleteAccount,
+  canDeleteRecords,
+  canSendBroadcasts,
+  canDownloadMedia,
   canEditSettings,
+  canExportData,
   canManageMembers,
   canSendMessages,
   canTransferOwnership,
@@ -22,6 +26,10 @@ export type CanAction =
   | "send-messages"
   | "view-only"
   | "delete-account"
+  | "delete-records"
+  | "send-broadcasts"
+  | "download-media"
+  | "export-data"
   | "transfer-ownership";
 
 /**
@@ -52,6 +60,14 @@ export function useCan(action: CanAction): boolean {
       return canViewOnly(accountRole);
     case "delete-account":
       return canDeleteAccount(accountRole);
+    case "delete-records":
+      return canDeleteRecords(accountRole);
+    case "send-broadcasts":
+      return canSendBroadcasts(accountRole);
+    case "download-media":
+      return canDownloadMedia(accountRole);
+    case "export-data":
+      return canExportData(accountRole);
     case "transfer-ownership":
       return canTransferOwnership(accountRole);
     default: {

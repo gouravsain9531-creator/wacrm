@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const h = vi.hoisted(() => ({
   user: { id: 'user-1' } as { id: string } | null,
   accountId: 'acc-1' as string | null,
+  role: 'owner',
   downloadContentType: 'image/jpeg',
   metaMimeType: 'image/jpeg',
   rateLimitOk: true,
@@ -30,7 +31,7 @@ vi.mock('@/lib/supabase/server', () => ({
         select: () => chain,
         eq: () => chain,
         maybeSingle: async () => ({
-          data: table === 'profiles' && h.accountId ? { account_id: h.accountId } : null,
+          data: table === 'profiles' && h.accountId ? { account_id: h.accountId, account_role: h.role } : null,
         }),
         single: async () => ({
           data: table === 'whatsapp_config' ? { access_token: 'enc-token' } : null,
@@ -92,6 +93,7 @@ function call(mediaId = '1234567890') {
 beforeEach(() => {
   h.user = { id: 'user-1' }
   h.accountId = 'acc-1'
+  h.role = 'owner'
   h.downloadContentType = 'image/jpeg'
   h.metaMimeType = 'image/jpeg'
   h.rateLimitOk = true
@@ -136,6 +138,15 @@ describe('GET /api/whatsapp/media/[mediaId]', () => {
     const res = await call('42')
     expect(res.headers.get('content-type')).toBe('application/pdf')
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="42.pdf"')
+  })
+
+  it.each(['admin', 'caller', 'agent', 'reception', 'viewer'])('refuses %s a file, but shows photos', async (role) => {
+    h.role = role
+    expect((await call()).status).toBe(200)
+    h.downloadContentType = 'application/pdf'
+    const res = await call()
+    expect(res.status).toBe(403)
+    expect(await res.text()).not.toContain('abc')
   })
 
   it('never lets a shared cache store the response', async () => {

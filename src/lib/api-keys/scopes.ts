@@ -3,9 +3,9 @@
 //
 // Authorization for the public API is *scopes-only*: a key's
 // capabilities are defined entirely by the scopes granted to it at
-// creation, independent of the role of the user who minted it. (We
-// still gate *key creation* at admin+, so only trusted members can
-// hand out capabilities — see the management routes.)
+// creation. Two exceptions tie it to the account owner: only the owner
+// can create a key, and CONTACT_SCOPES work only on a key the owner
+// made, which shuts out keys admins created before that rule.
 //
 // A scope is `<resource>:<action>`. Endpoints declare the single
 // scope they require; `requireApiKey(request, scope)` enforces it.
@@ -24,6 +24,22 @@ export const API_SCOPES = [
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
+
+/**
+ * Scopes that let a caller read patient data: contacts, messages and files, inside each
+ * conversation, echoed back by a write, or streamed to a webhook.
+ */
+const CONTACT_SCOPES: readonly ApiScope[] = [
+  'contacts:read',
+  'contacts:write',
+  'conversations:read',
+  'messages:read',
+  'webhooks:manage',
+];
+
+export function revealsContacts(scope: ApiScope): boolean {
+  return CONTACT_SCOPES.includes(scope);
+}
 
 /** Human-readable descriptions, surfaced in the key-creation UI. */
 export const SCOPE_DESCRIPTIONS: Record<ApiScope, string> = {

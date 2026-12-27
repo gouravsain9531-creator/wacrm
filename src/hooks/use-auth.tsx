@@ -120,7 +120,7 @@ interface AuthContextValue {
   isOwner: boolean;
   /** True if `accountRole === 'admin'` (does NOT include owner — use canManageMembers for "admin or above"). */
   isAdmin: boolean;
-  /** True if `accountRole === 'agent'`. */
+  /** True for a caller (or the older `agent` role). */
   isAgent: boolean;
   /** True if `accountRole === 'viewer'`. */
   isViewer: boolean;
@@ -405,7 +405,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accountId: profile?.account_id ?? null,
       isOwner: role === "owner",
       isAdmin: role === "admin",
-      isAgent: role === "agent",
+      isAgent: role === "agent" || role === "caller",
       isViewer: role === "viewer",
       canManageMembers: role ? canManageMembersFor(role) : false,
       canEditSettings: role ? canEditSettingsFor(role) : false,

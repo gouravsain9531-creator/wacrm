@@ -41,7 +41,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "tracking": "Panel del hospital",
+    "calls": "Llamadas",
+    "reception": "Recepción",
+    "roleCaller": "Llamador",
+    "roleReception": "Recepción"
   },
   "Header": {
     "dashboard": "Panel",
@@ -58,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "tracking": "Panel del hospital",
+    "calls": "Llamadas",
+    "reception": "Recepción"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -458,6 +466,7 @@
       "download": "Descargar",
       "downloadFailed": "No se pudo descargar el adjunto",
       "viewImage": "Ver imagen",
+      "ownerOnlyFile": "Solo el propietario puede abrir o descargar archivos",
       "expandVideo": "Ampliar video",
       "imageAlt": "Imagen compartida"
     },
@@ -1360,6 +1369,7 @@
         "urlLabel": "URL",
         "headersLabel": "Encabezados",
         "placeholderHeaders": "{\"Authorization\": \"Bearer ...\"}",
+        "webhookOwnerOnly": "Solo el propietario puede añadir o cambiar un paso de webhook.",
         "bodyTemplateLabel": "Plantilla del cuerpo",
         "placeholderBody": "{\"id\": \"{{ contact.id }}\"}",
         "matchType": "Tipo de coincidencia",
@@ -1900,7 +1910,11 @@
       "viewer": "Observador",
       "viewerHint": "Solo lectura en toda la app",
       "owner": "Propietario",
-      "ownerHint": "Control total de la cuenta y la facturación"
+      "ownerHint": "Control total de la cuenta y la facturación",
+      "caller": "Llamador",
+      "callerHint": "Llamadas, respuestas de WhatsApp y seguimientos; sin borrar ni exportar",
+      "reception": "Recepción",
+      "receptionHint": "Solo búsqueda, llegada y UHID"
     },
     "whatsapp": {
       "title": "Conexión con WhatsApp",
@@ -2150,7 +2164,7 @@
       "newApiKey": "Nueva clave de API",
       "noApiKeys": "Aún no hay claves de API.",
       "createOneHint": "Haz clic en <bold>Nueva clave de API</bold> para crear una.",
-      "askAdminHint": "Pide a un administrador que cree una.",
+      "askOwnerHint": "Solo el propietario puede crear una.",
       "revoked": "Revocada",
       "expired": "Expirada",
       "noScopes": "Sin alcances",
@@ -2212,6 +2226,7 @@
     "aiConfig": {
       "title": "Configuración del agente",
       "description": "Usa tu propia clave de OpenAI, Anthropic o de una API compatible con OpenAI. wacrm llama al proveedor directamente con tu clave, sin cargos de IA por puesto, y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas por IA, el bot de respuesta automática y el Playground.",
+      "providerOwnerOnly": "Solo el propietario puede cambiar el proveedor de IA, su dirección y las claves de API.",
       "adminOnlyConfig": "Solo los administradores y propietarios pueden cambiar la configuración de IA.",
       "loadFailed": "Error al cargar la configuración de IA",
       "providerAndKey": "Proveedor y clave",
@@ -2326,7 +2341,9 @@
     "creating": "Creando cuenta...",
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "inviteOnlyTitle": "Solo con invitación",
+    "inviteOnlyDesc": "Las cuentas nuevas se crean por invitación. Pide un enlace de invitación al propietario o administrador de tu hospital."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",
@@ -2645,7 +2662,9 @@
         "owner": "Propietario",
         "admin": "Administrador",
         "agent": "Agente",
-        "viewer": "Observador"
+        "viewer": "Observador",
+        "caller": "Llamador",
+        "reception": "Recepción"
       }
     },
     "rateLimitExceeded": "Se superó el límite de solicitudes",
@@ -2896,6 +2915,7 @@
       "pausedRequired": "paused (booleano) es obligatorio",
       "updateConversationFailed": "Error al actualizar la conversación",
       "loadConfigFailed": "Error al cargar la configuración de IA",
+      "providerOwnerOnly": "Solo el propietario puede cambiar el proveedor de IA, su dirección y las claves de API.",
       "providerInvalid": "El proveedor debe ser \"openai\", \"anthropic\" o \"openai_compatible\"",
       "baseUrlRequired": "base_url es obligatorio para openai_compatible",
       "baseUrlInvalid": "base_url debe ser una URL http(s) válida",
@@ -2943,6 +2963,7 @@
       "copyFailed": "error al duplicar",
       "invalidActiveConfig": "No se puede mantener la automatización activa con una configuración no válida",
       "invalidActivateConfig": "No se puede activar la automatización con una configuración no válida",
+      "webhookOwnerOnly": "Solo el propietario puede añadir o cambiar un paso de webhook.",
       "nameTriggerRequired": "El nombre y el disparador son obligatorios"
     },
     "contacts": {
@@ -2992,6 +3013,7 @@
       "noWabaId": "No hay ningún WABA ID registrado; los webhooks no se pueden conectar sin él. Agrégalo en el formulario y vuelve a guardar."
     },
     "media": {
+      "ownerOnly": "Solo el propietario puede abrir o descargar archivos",
       "idRequired": "El ID del archivo multimedia es obligatorio",
       "fetchFailed": "Error al obtener el archivo multimedia",
       "notFound": "Archivo multimedia no encontrado"

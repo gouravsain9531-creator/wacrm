@@ -369,6 +369,7 @@ function FlowCard({
   onDelete: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const canDelete = useCan("delete-records");
   const triggerSummary = describeTrigger(flow, t);
   const StatusIcon =
     flow.status === "active"
@@ -413,15 +414,17 @@ function FlowCard({
           <Pencil className="h-3.5 w-3.5" />
           {t("edit")}
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          {t("delete")}
-        </Button>
+        {canDelete && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onDelete}
+            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t("delete")}
+          </Button>
+        )}
       </div>
     </div>
   );
