@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
+  role: 'owner',
   stored: null as Record<string, unknown> | null,
   validateCalls: [] as { provider: string; apiKey: string; baseUrl: string | null }[],
   updates: [] as Record<string, unknown>[],
@@ -22,7 +23,7 @@ vi.mock('@/lib/auth/account', () => ({
   requireRole: async () => ({
     accountId: 'acc-1',
     userId: 'user-1',
-    role: 'admin',
+    role: h.role,
     supabase: {
       from: () => ({
         select: () => ({
@@ -93,6 +94,7 @@ function post(body: Record<string, unknown>) {
 
 beforeEach(() => {
   __resetRateLimitForTests()
+  h.role = 'owner'
   h.validateCalls = []
   h.updates = []
   h.stored = {
@@ -152,5 +154,38 @@ describe('POST /api/ai/config stored key reuse', () => {
       { provider: 'openai_compatible', apiKey: 'new-key', baseUrl: 'https://1.1.1.1/v1' },
     ])
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
+  })
+})
+
+describe('POST /api/ai/config as an admin', () => {
+  const same = { provider: 'openai_compatible', model: 'm', base_url: 'https://8.8.8.8/v1' }
+  beforeEach(() => {
+    h.role = 'admin'
+  })
+
+  it.each([
+    ['the address', { ...same, base_url: 'https://1.1.1.1/v1', api_key: 'own-key' }],
+    ['the address, without a key', { ...same, base_url: 'https://1.1.1.1/v1' }],
+    ['the provider', { provider: 'openai', model: 'gpt', api_key: 'own-key' }],
+    ['the API key', { ...same, api_key: 'own-key' }],
+    ['the embeddings key', { ...same, embeddings_api_key: 'own-key' }],
+  ])('cannot change %s', async (_name, body) => {
+    const res = await post(body)
+    expect(res.status).toBe(403)
+    expect(res.body.error).toContain('Only the owner')
+    expect(h.validateCalls).toEqual([])
+    expect(h.updates).toEqual([])
+  })
+
+  it('cannot set up a provider where there is none', async () => {
+    h.stored = null
+    expect((await post({ ...same, api_key: 'own-key' })).status).toBe(403)
+  })
+
+  it('can still change the model, instructions and switches', async () => {
+    const res = await post({ ...same, model: 'm2', system_prompt: 'Be brief', is_active: false })
+    expect(res.status).toBe(200)
+    expect(h.updates[0]).toMatchObject({ model: 'm2', system_prompt: 'Be brief', base_url: same.base_url })
+    expect(h.updates[0]).not.toHaveProperty('api_key')
   })
 })

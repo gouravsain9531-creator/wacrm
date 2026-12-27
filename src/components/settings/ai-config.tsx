@@ -51,7 +51,7 @@ const KEY_PLACEHOLDER: Record<AiProvider, string> = {
 };
 
 export function AiConfig() {
-  const { accountId, accountRole, profileLoading } = useAuth();
+  const { accountId, accountRole, profileLoading, isOwner } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const t = useTranslations('Settings.aiConfig');
 
@@ -256,7 +256,9 @@ export function AiConfig() {
     );
   }
 
-  const disabled = !canEdit || saving;
+  // Setting up a provider is the owner's; until then admins have nothing to edit.
+  const disabled = !canEdit || saving || (!isOwner && !configured);
+  const providerDisabled = disabled || !isOwner;
 
   return (
     <div>
@@ -268,6 +270,11 @@ export function AiConfig() {
       {!canEdit && (
         <p className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {t('adminOnlyConfig')}
+        </p>
+      )}
+      {canEdit && !isOwner && (
+        <p className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          {t('providerOwnerOnly')}
         </p>
       )}
 
@@ -288,7 +295,7 @@ export function AiConfig() {
                 <Select
                   value={provider}
                   onValueChange={(v) => handleProviderChange(v as AiProvider)}
-                  disabled={disabled}
+                  disabled={providerDisabled}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -324,7 +331,7 @@ export function AiConfig() {
                     value={baseUrl}
                     onChange={(e) => setBaseUrl(e.target.value)}
                     placeholder="https://api.example.com/v1"
-                    disabled={disabled}
+                    disabled={providerDisabled}
                     autoComplete="off"
                   />
                   <p className="text-xs text-muted-foreground">{t('baseUrlHint')}</p>
@@ -351,7 +358,7 @@ export function AiConfig() {
                       }
                     }}
                     placeholder={KEY_PLACEHOLDER[provider]}
-                    disabled={disabled}
+                    disabled={providerDisabled}
                     autoComplete="off"
                   />
                   <button
@@ -404,7 +411,7 @@ export function AiConfig() {
                   }
                 }}
                 placeholder="sk-... (OpenAI)"
-                disabled={disabled}
+                disabled={providerDisabled}
                 autoComplete="off"
               />
               <p className="text-xs text-muted-foreground">
