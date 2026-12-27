@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useMediaBlobUrl } from "@/hooks/use-media-blob-url";
+import { useCan } from "@/hooks/use-can";
 import { downloadMediaMessage } from "@/lib/media/download";
 import { galleryIndexOf, type MediaGalleryItem } from "@/lib/media/gallery";
 
@@ -70,6 +71,7 @@ export function MediaLightbox({
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const zoomed = activeId !== null && zoomedId === activeId;
   const [downloading, setDownloading] = useState(false);
+  const canDownload = useCan("download-media");
 
   const toggleZoom = useCallback(() => {
     setZoomedId((current) => (current === activeId ? null : activeId));
@@ -149,22 +151,26 @@ export function MediaLightbox({
                 onClick={toggleZoom}
               />
             )}
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("openOriginal")}
-              title={t("openOriginal")}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ExternalLink className="h-4 w-4" />
-            </a>
-            <ToolbarButton
-              icon={Download}
-              label={t("download")}
-              onClick={handleDownload}
-              busy={downloading}
-            />
+            {canDownload && (
+              <>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("openOriginal")}
+                  title={t("openOriginal")}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+                <ToolbarButton
+                  icon={Download}
+                  label={t("download")}
+                  onClick={handleDownload}
+                  busy={downloading}
+                />
+              </>
+            )}
           </div>
         </DialogHeader>
 

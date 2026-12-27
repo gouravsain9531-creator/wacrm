@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+import { CheckCircle, LockKeyhole, UsersRound } from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -72,9 +72,7 @@ function SignupPageInner() {
     // for a session and forwards to `next` (issue #592). Supabase still
     // has to allow this origin under Authentication → URL Configuration
     // → Redirect URLs; see docs/auth-emails.md.
-    const next = inviteToken
-      ? `/join/${encodeURIComponent(inviteToken)}`
-      : "/dashboard";
+    const next = `/join/${encodeURIComponent(inviteToken ?? "")}`;
     const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
     const { error } = await supabase.auth.signUp({
@@ -83,6 +81,9 @@ function SignupPageInner() {
       options: {
         data: {
           full_name: fullName,
+          // Checked by the database: without a live invitation the new
+          // user is refused (migration 076).
+          invite_token: inviteToken,
         },
         emailRedirectTo,
       },
@@ -97,6 +98,31 @@ function SignupPageInner() {
     setSuccess(true);
     setLoading(false);
   };
+
+  if (!inviteToken) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md border-border bg-card">
+          <CardHeader className="items-center text-center">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+              <LockKeyhole className="h-6 w-6 text-primary" />
+            </div>
+            <CardTitle className="text-xl text-foreground">
+              {t("inviteOnlyTitle")}
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              {t("inviteOnlyDesc")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/login" className={buttonVariants({ className: "h-10 w-full" })}>
+              {t("backToSignIn")}
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -120,11 +146,7 @@ function SignupPageInner() {
           </CardHeader>
           <CardContent>
             <Link
-              href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
-              }
+              href={`/login?invite=${encodeURIComponent(inviteToken)}`}
             >
               <Button
                 variant="outline"
@@ -144,17 +166,13 @@ function SignupPageInner() {
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
-            ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
-            )}
+            <UsersRound className="h-6 w-6 text-primary" />
           </div>
           <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t("titleJoin") : t("title")}
+            {t("titleJoin")}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {inviteToken ? t("descJoin") : t("desc")}
+            {t("descJoin")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -237,11 +255,7 @@ function SignupPageInner() {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {t("haveAccount")}{" "}
             <Link
-              href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
-              }
+              href={`/login?invite=${encodeURIComponent(inviteToken)}`}
               className="text-primary hover:text-primary/80"
             >
               {t("signIn")}

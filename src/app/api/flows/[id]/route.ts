@@ -249,11 +249,11 @@ export async function DELETE(
 ) {
   const { id } = await context.params
 
-  // Writes require at least `agent` — see the PUT handler note. The
-  // service-role client below bypasses the agent-gated flows_delete RLS.
+  // Deleting requires `admin`: staff never delete. The service-role
+  // client below bypasses RLS, so this check is the only one.
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requireRole('admin')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }

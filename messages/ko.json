@@ -41,7 +41,12 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "tracking": "병원 대시보드",
+    "calls": "전화 상담",
+    "reception": "접수",
+    "roleCaller": "전화 상담원",
+    "roleReception": "접수 담당"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -58,7 +63,10 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "tracking": "병원 대시보드",
+    "calls": "전화 상담",
+    "reception": "접수"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -1900,7 +1908,11 @@
       "viewer": "뷰어",
       "viewerHint": "앱 전체를 읽기 전용으로 열람",
       "owner": "소유자",
-      "ownerHint": "계정과 결제에 대한 전체 권한"
+      "ownerHint": "계정과 결제에 대한 전체 권한",
+      "caller": "전화 상담원",
+      "callerHint": "전화, WhatsApp 답장 및 후속 관리, 삭제 및 내보내기 불가",
+      "reception": "접수 담당",
+      "receptionHint": "검색, 도착 처리 및 UHID만"
     },
     "whatsapp": {
       "title": "WhatsApp 연결",
@@ -2326,7 +2338,9 @@
     "creating": "계정 만드는 중...",
     "submit": "계정 만들기",
     "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "inviteOnlyTitle": "초대 전용",
+    "inviteOnlyDesc": "새 계정은 초대로만 만들 수 있습니다. 병원 소유자 또는 관리자에게 초대 링크를 요청하세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
@@ -2645,7 +2659,9 @@
         "owner": "소유자",
         "admin": "관리자",
         "agent": "상담원",
-        "viewer": "뷰어"
+        "viewer": "뷰어",
+        "caller": "전화 상담원",
+        "reception": "접수 담당"
       }
     },
     "rateLimitExceeded": "요청 한도를 초과했습니다",

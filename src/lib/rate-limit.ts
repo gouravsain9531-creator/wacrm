@@ -210,6 +210,9 @@ export const RATE_LIMITS = {
   whatsappAdmin: { limit: 30, windowMs: 60_000 },
   whatsappHealth: { limit: 30, windowMs: 60_000 },
   whatsappMedia: { limit: 240, windowMs: 60_000 },
+  /** Hospital screens, per user. Queues refresh every 30 s; the rest is
+   *  a person clicking. Slows down anyone walking through patients. */
+  tracking: { limit: 90, windowMs: 60_000 },
   automationTrigger: { limit: 30, windowMs: 60_000 },
 } as const;
 

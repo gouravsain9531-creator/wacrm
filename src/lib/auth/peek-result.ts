@@ -1,7 +1,9 @@
+import type { AccountRole } from './roles';
+
 export interface PeekOk {
   ok: true;
   account_name: string;
-  role: 'admin' | 'agent' | 'viewer';
+  role: Exclude<AccountRole, 'owner'>;
   expires_at: string;
 }
 

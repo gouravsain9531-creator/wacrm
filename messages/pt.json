@@ -41,7 +41,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tracking": "Painel do hospital",
+    "calls": "Ligações",
+    "reception": "Recepção",
+    "roleCaller": "Atendente de ligações",
+    "roleReception": "Recepção"
   },
   "Header": {
     "dashboard": "Painel",
@@ -58,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tracking": "Painel do hospital",
+    "calls": "Ligações",
+    "reception": "Recepção"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -1900,7 +1908,11 @@
       "viewer": "Visualizador",
       "viewerHint": "Somente leitura em todo o app",
       "owner": "Proprietário",
-      "ownerHint": "Controle total da conta e do faturamento"
+      "ownerHint": "Controle total da conta e do faturamento",
+      "caller": "Atendente de ligações",
+      "callerHint": "Ligações, respostas no WhatsApp e retornos; sem excluir nem exportar",
+      "reception": "Recepção",
+      "receptionHint": "Somente busca, chegada e UHID"
     },
     "whatsapp": {
       "title": "Conexão com o WhatsApp",
@@ -2326,7 +2338,9 @@
     "creating": "Criando conta...",
     "submit": "Criar conta",
     "haveAccount": "Já tem uma conta?",
-    "signIn": "Entrar"
+    "signIn": "Entrar",
+    "inviteOnlyTitle": "Somente por convite",
+    "inviteOnlyDesc": "Novas contas são criadas por convite. Peça um link de convite ao proprietário ou administrador do seu hospital."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",
@@ -2645,7 +2659,9 @@
         "owner": "Proprietário",
         "admin": "Administrador",
         "agent": "Agente",
-        "viewer": "Visualizador"
+        "viewer": "Visualizador",
+        "caller": "Atendente de ligações",
+        "reception": "Recepção"
       }
     },
     "rateLimitExceeded": "Limite de requisições excedido",

@@ -1,5 +1,7 @@
 import {
+  ConciergeBell,
   Crown,
+  Phone,
   Shield,
   UserCog,
   UserIcon,
@@ -37,6 +39,18 @@ export const ROLE_META: Record<
   agent: {
     icon: UserCog,
     label: 'agent',
+    variant: 'muted',
+    className: 'border-border bg-muted text-muted-foreground',
+  },
+  caller: {
+    icon: Phone,
+    label: 'caller',
+    variant: 'muted',
+    className: 'border-border bg-muted text-muted-foreground',
+  },
+  reception: {
+    icon: ConciergeBell,
+    label: 'reception',
     variant: 'muted',
     className: 'border-border bg-muted text-muted-foreground',
   },

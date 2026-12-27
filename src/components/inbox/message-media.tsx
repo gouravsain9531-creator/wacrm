@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/types";
+import { useCan } from "@/hooks/use-can";
 import { downloadMediaMessage } from "@/lib/media/download";
 import { shouldDownloadDocumentClick } from "@/lib/media/document-click";
 import { useMediaBlobUrl } from "@/hooks/use-media-blob-url";
@@ -170,8 +171,7 @@ export function MediaImageBubble({
       {/* Hover-only: on touch there is no hover, but tapping the image opens
           the viewer, which carries a full-size Download button. */}
       <div className="absolute bottom-2 right-2 opacity-0 transition-opacity group-hover/media:opacity-100 group-focus-within/media:opacity-100">
-        <MediaActionButton
-          icon={Download}
+        <DownloadButton
           label={t("download")}
           onClick={download}
           busy={downloading}
@@ -179,6 +179,11 @@ export function MediaImageBubble({
       </div>
     </div>
   );
+}
+
+/** Staff read attachments here but do not take copies away. */
+function DownloadButton(props: { label: string; onClick: () => void; busy: boolean }) {
+  return useCan("download-media") ? <MediaActionButton icon={Download} {...props} /> : null;
 }
 
 export function MediaVideoBubble({
@@ -213,8 +218,7 @@ export function MediaVideoBubble({
             onClick={onOpen}
           />
         )}
-        <MediaActionButton
-          icon={Download}
+        <DownloadButton
           label={t("download")}
           onClick={download}
           busy={downloading}
@@ -232,12 +236,17 @@ export function MediaAudioBubble({
   t: Translator;
 }) {
   const { downloading, download } = useMediaDownload(message, t);
+  const canDownload = useCan("download-media");
 
   return (
     <div className="flex items-center gap-2">
-      <audio src={message.media_url} controls className="max-w-60" />
-      <MediaActionButton
-        icon={Download}
+      <audio
+        src={message.media_url}
+        controls
+        controlsList={canDownload ? undefined : "nodownload"}
+        className="max-w-60"
+      />
+      <DownloadButton
         label={t("download")}
         onClick={download}
         busy={downloading}
@@ -254,6 +263,7 @@ export function MediaDocumentBubble({
   t: Translator;
 }) {
   const { downloading, download } = useMediaDownload(message, t);
+  const canDownload = useCan("download-media");
 
   return (
     <div className="flex items-center gap-2">
@@ -262,7 +272,7 @@ export function MediaDocumentBubble({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => {
-          if (!shouldDownloadDocumentClick(message.media_url, event)) return;
+          if (!canDownload || !shouldDownloadDocumentClick(message.media_url, event)) return;
           event.preventDefault();
           void download();
         }}
@@ -272,8 +282,7 @@ export function MediaDocumentBubble({
         <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
         <span className="truncate">{message.content_text || t("document")}</span>
       </a>
-      <MediaActionButton
-        icon={Download}
+      <DownloadButton
         label={t("download")}
         onClick={download}
         busy={downloading}

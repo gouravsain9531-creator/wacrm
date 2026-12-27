@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { HospitalsProvider, useHospitals } from "@/hooks/use-hospitals";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { AccountAccessAlert } from "@/components/layout/account-access-alert";
@@ -15,8 +16,10 @@ import { BrowserNotificationsListener } from "@/components/notifications/browser
 // client components can't export Next's metadata object.
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, profile, profileLoading } = useAuth();
+  const { canOpen, home, loading: hospitalsLoading } = useHospitals();
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations("DashboardShell");
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
@@ -29,6 +32,16 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       router.push("/login");
     }
   }, [user, loading, router]);
+
+  // Send a role away from pages it has no use for. This is convenience, not
+  // the guard: the database refuses the data either way. Hold the page back
+  // until the role is known so the wrong screen never flashes up.
+  const roleKnown = !!profile || !profileLoading;
+  const allowed = canOpen(pathname);
+  const misplaced = !!profile && !hospitalsLoading && !allowed;
+  useEffect(() => {
+    if (misplaced) router.replace(home);
+  }, [misplaced, home, router]);
 
   if (loading) {
     return (
@@ -59,7 +72,13 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
-          {children}
+          {roleKnown && (allowed || !profile) ? (
+            children
+          ) : (
+            <div className="flex justify-center py-16">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            </div>
+          )}
         </main>
       </div>
     </div>
@@ -69,7 +88,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <DashboardShellInner>{children}</DashboardShellInner>
+      <HospitalsProvider>
+        <DashboardShellInner>{children}</DashboardShellInner>
+      </HospitalsProvider>
     </AuthProvider>
   );
 }

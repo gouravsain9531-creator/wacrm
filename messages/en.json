@@ -41,7 +41,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tracking": "Hospital dashboard",
+    "calls": "Calls",
+    "reception": "Reception",
+    "roleCaller": "Caller",
+    "roleReception": "Reception"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -58,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tracking": "Hospital dashboard",
+    "calls": "Calls",
+    "reception": "Reception"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -1900,7 +1908,11 @@
       "viewer": "Viewer",
       "viewerHint": "Read-only across the app",
       "owner": "Owner",
-      "ownerHint": "Full control over account and billing"
+      "ownerHint": "Full control over account and billing",
+      "caller": "Caller",
+      "callerHint": "Calls, WhatsApp replies and follow-ups; no delete or export",
+      "reception": "Reception",
+      "receptionHint": "Search, arrival and UHID only"
     },
     "whatsapp": {
       "title": "WhatsApp connection",
@@ -2326,7 +2338,9 @@
     "creating": "Creating account...",
     "submit": "Create account",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "inviteOnlyTitle": "Invitation only",
+    "inviteOnlyDesc": "New logins are created by invitation. Ask your hospital owner or admin for an invite link."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
@@ -2645,7 +2659,9 @@
         "owner": "owner",
         "admin": "admin",
         "agent": "agent",
-        "viewer": "viewer"
+        "viewer": "viewer",
+        "caller": "caller",
+        "reception": "reception"
       }
     },
     "rateLimitExceeded": "Rate limit exceeded",

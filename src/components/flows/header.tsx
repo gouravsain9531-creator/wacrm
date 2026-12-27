@@ -36,6 +36,7 @@ import {
   Workflow,
 } from "lucide-react";
 
+import { useCan } from "@/hooks/use-can";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -46,6 +47,7 @@ import {
 export function EditorHeader() {
   const router = useRouter();
   const t = useTranslations("Flows.header");
+  const canDelete = useCan("delete-records");
   const {
     flow,
     state,
@@ -108,15 +110,17 @@ export function EditorHeader() {
               {flow.execution_count}
             </span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void deleteFlow()}
-            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {t("delete")}
-          </Button>
+          {canDelete && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void deleteFlow()}
+              className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t("delete")}
+            </Button>
+          )}
           {state.status === "active" ? (
             <Button
               variant="outline"

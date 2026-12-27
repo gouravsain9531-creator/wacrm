@@ -102,3 +102,9 @@ jobs:
         run: |
           db=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n 1)
           docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/ci/secret-columns-checks.sql
+
+      - name: Check hospital isolation and staff limits
+        run: |
+          db=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n 1)
+          docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/ci/tracking-checks.sql
+          docker exec -i "$db" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/tracking-signup-checks.sql

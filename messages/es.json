@@ -41,7 +41,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "tracking": "Panel del hospital",
+    "calls": "Llamadas",
+    "reception": "Recepción",
+    "roleCaller": "Llamador",
+    "roleReception": "Recepción"
   },
   "Header": {
     "dashboard": "Panel",
@@ -58,7 +63,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "tracking": "Panel del hospital",
+    "calls": "Llamadas",
+    "reception": "Recepción"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -1900,7 +1908,11 @@
       "viewer": "Observador",
       "viewerHint": "Solo lectura en toda la app",
       "owner": "Propietario",
-      "ownerHint": "Control total de la cuenta y la facturación"
+      "ownerHint": "Control total de la cuenta y la facturación",
+      "caller": "Llamador",
+      "callerHint": "Llamadas, respuestas de WhatsApp y seguimientos; sin borrar ni exportar",
+      "reception": "Recepción",
+      "receptionHint": "Solo búsqueda, llegada y UHID"
     },
     "whatsapp": {
       "title": "Conexión con WhatsApp",
@@ -2326,7 +2338,9 @@
     "creating": "Creando cuenta...",
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "inviteOnlyTitle": "Solo con invitación",
+    "inviteOnlyDesc": "Las cuentas nuevas se crean por invitación. Pide un enlace de invitación al propietario o administrador de tu hospital."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",
@@ -2645,7 +2659,9 @@
         "owner": "Propietario",
         "admin": "Administrador",
         "agent": "Agente",
-        "viewer": "Observador"
+        "viewer": "Observador",
+        "caller": "Llamador",
+        "reception": "Recepción"
       }
     },
     "rateLimitExceeded": "Se superó el límite de solicitudes",
