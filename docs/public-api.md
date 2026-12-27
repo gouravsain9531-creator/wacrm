@@ -22,8 +22,8 @@ one it was created in. There is no cross-account access.
 
 ### Creating a key
 
-In the dashboard: **Settings → API keys → New API key**. Only
-**admins and owners** can create keys.
+In the dashboard: **Settings → API keys → New API key**. Only the
+account **owner** can create keys.
 
 1. Give the key a name (after the integration that will use it).
 2. Grant the **scopes** it needs — nothing more (see below).
@@ -38,8 +38,11 @@ key's next request. Revoked keys stay in the list as an audit trail.
 
 ## Scopes
 
-A key can do only what its scopes allow — independent of who created
-it. Grant the minimum.
+A key can do only what its scopes allow. Grant the minimum.
+
+`contacts:read`, `contacts:write`, `conversations:read` and
+`webhooks:manage` give access to contacts, so they work only on a key
+created by the account's current owner. Other keys get `403 forbidden`.
 
 | Scope                | Allows                                   |
 | -------------------- | ---------------------------------------- |
@@ -72,7 +75,7 @@ may be reworded.
 | Status | `code`         | Meaning                                          |
 | ------ | -------------- | ------------------------------------------------ |
 | 401    | `unauthorized` | Missing / malformed / unknown / revoked / expired key |
-| 403    | `forbidden`    | Valid key, but missing the required scope        |
+| 403    | `forbidden`    | Valid key, but missing the required scope, or contacts asked with a key the owner did not create |
 | 429    | `rate_limited` | Per-key rate limit exceeded                      |
 | 400    | `bad_request`  | Malformed input                                  |
 | 404    | `not_found`    | No such resource                                 |

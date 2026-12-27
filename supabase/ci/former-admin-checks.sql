@@ -96,9 +96,22 @@ $$;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub', 'a0000000-0000-4000-8000-000000000063', 'role', 'authenticated')::TEXT, true);
 
+DO $$
+BEGIN
+  INSERT INTO public.api_keys (account_id, created_by, name, key_prefix, key_hash)
+  VALUES (current_setting('ci.account')::UUID, 'a0000000-0000-4000-8000-000000000063',
+          'Admin key', 'ci_admin', 'ci-key-admin');
+  RAISE EXCEPTION 'an admin created an API key';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END
+$$;
+
+-- A key from before 078, when admins could still create them.
+ALTER TABLE public.api_keys DISABLE TRIGGER require_api_key_maker;
 INSERT INTO public.api_keys (account_id, created_by, name, key_prefix, key_hash)
 VALUES (current_setting('ci.account')::UUID, 'a0000000-0000-4000-8000-000000000063',
         'Admin key', 'ci_admin', 'ci-key-admin');
+ALTER TABLE public.api_keys ENABLE TRIGGER require_api_key_maker;
 
 INSERT INTO public.account_invitations (account_id, token_hash, role, created_by_user_id, expires_at)
 VALUES (current_setting('ci.account')::UUID, 'hash-admin', 'admin',

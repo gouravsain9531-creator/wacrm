@@ -2162,7 +2162,7 @@
       "newApiKey": "New API key",
       "noApiKeys": "No API keys yet.",
       "createOneHint": "Click <bold>New API key</bold> to create one.",
-      "askAdminHint": "Ask an admin to create one.",
+      "askOwnerHint": "Only the owner can create one.",
       "revoked": "Revoked",
       "expired": "Expired",
       "noScopes": "No scopes",

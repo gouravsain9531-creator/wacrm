@@ -30,9 +30,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseAdmin } from '@/lib/flows/admin-client';
-import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
+import { findActiveKeyByHash, isOwnersKey, touchLastUsed } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
-import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
+import { hasScope, revealsContacts, type ApiScope } from '@/lib/api-keys/scopes';
 import { forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
@@ -69,7 +69,8 @@ function extractKey(request: Request): string | null {
  * `toApiErrorResponse`) on any failure:
  *
  *   401 unauthorized — no key, malformed, unknown, revoked, expired
- *   403 forbidden    — valid key without the required scope
+ *   403 forbidden    — valid key without the required scope, or one the
+ *                      owner did not make asking for contacts
  *   429 rate_limited — per-key budget exhausted
  *
  * On success, bumps `last_used_at` (fire-and-forget) and returns the
@@ -101,6 +102,12 @@ export async function requireApiKey(
 
   if (scope && !hasScope(row.scopes, scope)) {
     throw forbidden(`This API key is missing the '${scope}' scope`);
+  }
+
+  if (scope && revealsContacts(scope) && !(await isOwnersKey(row))) {
+    throw forbidden(
+      'Only an API key created by the account owner can access contacts'
+    );
   }
 
   touchLastUsed(row.id, row.account_id);

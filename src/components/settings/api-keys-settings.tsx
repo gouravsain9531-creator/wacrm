@@ -4,9 +4,9 @@
 // ApiKeysSettings — Settings → API keys
 //
 // Manage the credentials that authenticate the public REST API
-// (`/api/v1/*`). Any member sees the roster (read-only); admin+ can
-// mint and revoke (gated by <RequireRole min="admin"> here and the
-// admin-only API routes + RLS on the server).
+// (`/api/v1/*`). Any member sees the roster (read-only); only the owner
+// can mint, admin+ can revoke (gated by <RequireRole> here and by the
+// API routes + RLS on the server).
 //
 // One-time reveal: a freshly-minted key's plaintext is shown ONCE in
 // the creation dialog. After it closes, only the prefix remains —
@@ -70,7 +70,7 @@ function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
 }
 
 export function ApiKeysSettings() {
-  const { canEditSettings } = useAuth();
+  const { isOwner } = useAuth();
   const t = useTranslations('Settings.apiKeys');
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
@@ -145,7 +145,7 @@ export function ApiKeysSettings() {
           })
         }
         action={
-          <RequireRole min="admin">
+          <RequireRole min="owner">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
               {t('newApiKey')}
@@ -161,7 +161,7 @@ export function ApiKeysSettings() {
             <p className="text-muted-foreground mt-2 text-sm">
               {t('noApiKeys')}
             </p>
-            {canEditSettings ? (
+            {isOwner ? (
               <p className="text-muted-foreground mt-1 text-xs">
                 {t.rich('createOneHint', {
                   bold: (chunks: React.ReactNode) => (
@@ -171,7 +171,7 @@ export function ApiKeysSettings() {
               </p>
             ) : (
               <p className="text-muted-foreground mt-1 text-xs">
-                {t('askAdminHint')}
+                {t('askOwnerHint')}
               </p>
             )}
           </CardContent>

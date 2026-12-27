@@ -64,6 +64,29 @@ export async function findActiveKeyByHash(
 }
 
 /**
+ * Whether the account's present owner made this key. Reads the account,
+ * not the maker's profile: an owner of several hospitals has a profile in
+ * only one of them at a time.
+ */
+export async function isOwnersKey(row: ApiKeyRow): Promise<boolean> {
+  const { data, error } = await supabaseAdmin()
+    .from('accounts')
+    .select('owner_user_id')
+    .eq('id', row.account_id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[api-keys/store] owner lookup error:', error.message);
+    throw new ApiError(
+      'unavailable',
+      'API key verification is temporarily unavailable; retry shortly',
+      503
+    );
+  }
+  return !!row.created_by && data?.owner_user_id === row.created_by;
+}
+
+/**
  * Fetch the account name for a resolved key, so `/api/v1/me` and any
  * future endpoint can echo it without a second round trip in the
  * route. Service-role; the key already proved account membership.

@@ -2162,7 +2162,7 @@
       "newApiKey": "Nueva clave de API",
       "noApiKeys": "Aún no hay claves de API.",
       "createOneHint": "Haz clic en <bold>Nueva clave de API</bold> para crear una.",
-      "askAdminHint": "Pide a un administrador que cree una.",
+      "askOwnerHint": "Solo el propietario puede crear una.",
       "revoked": "Revocada",
       "expired": "Expirada",
       "noScopes": "Sin alcances",

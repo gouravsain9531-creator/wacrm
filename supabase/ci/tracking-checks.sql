@@ -257,6 +257,28 @@ SELECT pg_temp.must_fail('account with a hospital deleted',
   $q$DELETE FROM accounts WHERE id = '10000000-0000-4000-8000-00000000000b'$q$, '%foreign key%');
 
 -- ------------------------------------------------------------
+-- API keys: an admin cannot create one, whichever way they try
+-- ------------------------------------------------------------
+SELECT set_config('t.key', format(
+  $q$INSERT INTO api_keys (account_id, created_by, name, key_prefix, key_hash) VALUES (%L, %L, 'k', 'p', 'admin-key')$q$,
+  (SELECT account_id FROM hospitals WHERE code = 'SRK'), '00000000-0000-4000-8000-0000000000a4'), true);
+SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a4');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.must_fail('admin creates an API key', current_setting('t.key'), '%must be created by the owner%');
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.must_fail('server creates a key for an admin', current_setting('t.key'), '%must be created by the owner%');
+RESET ROLE;
+-- The row-level policy refuses on its own, without the trigger.
+ALTER TABLE api_keys DISABLE TRIGGER require_api_key_maker;
+SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a4');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.must_fail('policy: admin creates an API key', current_setting('t.key'), '%row-level security%');
+RESET ROLE;
+ALTER TABLE api_keys ENABLE TRIGGER require_api_key_maker;
+
+-- ------------------------------------------------------------
 -- Owner: both hospitals, one at a time; API keys survive switching
 -- ------------------------------------------------------------
 SELECT pg_temp.act_as('00000000-0000-4000-8000-0000000000a0');

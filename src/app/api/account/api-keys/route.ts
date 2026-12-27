@@ -8,13 +8,14 @@
 // authenticate the normal way (cookie session) and go through the
 // RLS client. Listing is open to any member (viewer+) — the roster
 // is not secret; the secret (the key itself) is never in it. Minting
-// is admin+ (a key hands out capabilities), enforced by both
-// `requireRole('admin')` here and the `api_keys_insert` RLS policy.
+// is owner only (a key can read every contact from outside the app),
+// enforced by `requireRole('owner')` here and, in the database, by the
+// `api_keys_insert` policy and a trigger (migration 078).
 //
 // IMPORTANT: the plaintext key is returned exactly ONCE, in the POST
 // response. We persist only its SHA-256 hash, so neither GET nor any
 // future endpoint can resurface it — same one-time-reveal contract
-// as invite links. If the admin loses it, they revoke and re-issue.
+// as invite links. If the owner loses it, they revoke and re-issue.
 // ============================================================
 
 import { NextResponse } from 'next/server';
@@ -73,7 +74,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('owner');
 
     const limit = checkRateLimit(
       `admin:apiKeyCreate:${ctx.userId}`,
@@ -151,7 +152,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         key: data,
-        // Plaintext — shown to the admin exactly once.
+        // Plaintext — shown to the owner exactly once.
         plaintext,
       },
       { status: 201 }

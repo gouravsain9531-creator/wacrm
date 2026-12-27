@@ -2162,7 +2162,7 @@
       "newApiKey": "새 API 키",
       "noApiKeys": "아직 API 키가 없습니다.",
       "createOneHint": "<bold>새 API 키</bold>를 클릭해 만드세요.",
-      "askAdminHint": "관리자에게 생성을 요청하세요.",
+      "askOwnerHint": "소유자만 만들 수 있습니다.",
       "revoked": "취소됨",
       "expired": "만료됨",
       "noScopes": "권한 범위 없음",
