@@ -18,9 +18,14 @@ export const TAGS = [
   'Hot', 'Price concern', 'Family decision', 'Insurance', 'Lives far', 'Call in evening',
 ] as const
 
+/**
+ * The first eight also tell Meta that the lead was no good (function
+ * `meta_closing_event`, migration 082). The rest stay in the hospital.
+ */
 export const LOST_REASONS = [
-  'Wrong number', 'Not interested', 'Too expensive', 'Went to another hospital',
-  'Too far', 'Service not available', 'Not a patient enquiry', 'Not reachable',
+  'Junk or spam', 'Wrong number', 'Duplicate lead', 'Not interested', 'Already treated elsewhere',
+  'Service not available', 'Too far', 'Not reachable',
+  'Too expensive', 'Went to another hospital', 'Not a patient enquiry',
 ] as const
 
 export const DEPARTMENTS = [
@@ -48,3 +53,34 @@ export function stagesFor(outcome: string, current: string): string[] {
   const from = Math.max(1, (CALL_STAGES as readonly string[]).indexOf(current))
   return [...CALL_STAGES.slice(from), ...FINAL_STAGES]
 }
+
+/** What a caller must know before choosing one of these. */
+export const REASON_HINTS: Record<string, string> = {
+  'Not interested': "Only when this is the patient's final answer.",
+  'Too far': "Only when this is the patient's final answer.",
+  'Not reachable':
+    'Only after 6 unanswered calls on 4 different days, at different times of day, at least an hour apart.',
+}
+
+/** Outcomes reported to Meta, in the order a lead reaches them. */
+export const META_EVENTS: Record<string, string> = {
+  LeadReceived: 'Lead received',
+  Contacted: 'Contacted',
+  Qualified: 'Qualified',
+  AppointmentBooked: 'Appointment booked',
+  Visited: 'Visited',
+  TreatmentStarted: 'Treatment started',
+  JunkLead: 'Junk',
+  WrongNumber: 'Wrong number',
+  DuplicateLead: 'Duplicate',
+  NotInterested: 'Not interested',
+  AlreadyTreatedElsewhere: 'Treated elsewhere',
+  ServiceNotAvailable: 'Service not available',
+  OutOfServiceArea: 'Too far',
+  Unreachable: 'Not reachable',
+}
+
+/** Sources a shared link can stand for. */
+export const LINK_SOURCES = [
+  'Instagram', 'Google', 'Website', 'Meta Ad', 'Referral', 'WhatsApp', 'Other',
+] as const

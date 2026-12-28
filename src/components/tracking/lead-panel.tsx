@@ -8,10 +8,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { tracking } from "@/lib/tracking/client";
 import {
-  DEPARTMENTS, isCallStage, isFinal, isSpoken, LOST_REASONS, OUTCOMES, stagesFor, TAGS,
+  DEPARTMENTS, isCallStage, isFinal, isSpoken, OUTCOMES, stagesFor, TAGS,
 } from "@/lib/tracking/constants";
 import type { OpenLead, TimelineItem } from "@/lib/tracking/types";
 import { cn } from "@/lib/utils";
+import { ClosingReason } from "./closing-reason";
 import {
   ErrorNote, errorText, Field, Loading, Panel, Select, StageBadge, SuggestInput, TestBadge,
   TextInput, toLocalInput, when,
@@ -256,16 +257,7 @@ function CallForm({ data, onSaved }: { data: OpenLead; onSaved: () => void }) {
             </Field>
 
             {closing ? (
-              <Field label="Reason for closing" required>
-                <SuggestInput
-                  id="lost-reasons"
-                  options={LOST_REASONS}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  required
-                  maxLength={200}
-                />
-              </Field>
+              <ClosingReason key={outcome} value={reason} onChange={setReason} />
             ) : (
               <div className="flex flex-col gap-2">
                 <Field label={booking ? "Appointment date and time" : "Next call date and time"} required>
@@ -435,16 +427,7 @@ function AfterVisit({
               void move("Lost");
             }}
           >
-            <Field label="Reason for closing" required>
-              <SuggestInput
-                id="lost-reasons"
-                options={LOST_REASONS}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                required
-                maxLength={200}
-              />
-            </Field>
+            <ClosingReason value={reason} onChange={setReason} />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="destructive" className="h-11" disabled={saving}>
                 Mark as Lost

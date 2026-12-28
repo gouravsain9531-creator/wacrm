@@ -213,6 +213,10 @@ export const RATE_LIMITS = {
   /** Hospital screens, per user. Queues refresh every 30 s; the rest is
    *  a person clicking. Slows down anyone walking through patients. */
   tracking: { limit: 90, windowMs: 60_000 },
+  /** Website enquiry forms, per hospital (and per calling address). */
+  intakeHospital: { limit: 60, windowMs: 60_000 },
+  /** One mobile number filling in the same form over and over. */
+  intakeMobile: { limit: 5, windowMs: 3_600_000 },
   automationTrigger: { limit: 30, windowMs: 60_000 },
 } as const;
 

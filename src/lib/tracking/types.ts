@@ -140,3 +140,84 @@ export interface Hospital {
   role: string
   is_current: boolean
 }
+
+export interface ReportGroup {
+  kind: 'source' | 'campaign' | 'department'
+  name: string
+  leads: number
+  contacted: number
+  qualified: number
+  booked: number
+  visited: number
+  treatment: number
+  junk: number
+}
+
+export interface FirstCall {
+  lead_code: string
+  source: string
+  is_test: boolean
+  created_at: string
+  due_at?: string
+  called_at: string | null
+  minutes: number | null
+}
+
+export interface Report {
+  groups: ReportGroup[]
+  response: { leads: number; called: number; late: number; median_minutes: number | null }
+  late: FirstCall[]
+  calls: FirstCall[]
+  work: string
+  daily: {
+    day: string
+    leads: number
+    unknown: number
+    arrived: number
+    visited: number
+    uhid_pending: number
+    mismatch: number
+    missed: number
+  }[]
+}
+
+export type MetaMode = 'off' | 'test' | 'live'
+
+export interface MetaSync {
+  mode: MetaMode
+  events: { event_name: string; sent: number; pending: number; failed: number; skipped: number }[]
+  can_retry: number
+  forms: { leadgen_id: string; status: string; last_error: string | null; created_at: string }[]
+  leads: {
+    lead_code: string
+    source: string
+    is_test: boolean
+    events: {
+      name: string
+      status: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
+      error: string | null
+      at: string
+      sent_at: string | null
+      test: boolean
+    }[]
+  }[]
+}
+
+export interface Setup {
+  hospital: string
+  is_test: boolean
+  work_start: string
+  work_end: string
+  mode: MetaMode
+  dataset_id: string | null
+  wa_dataset_id: string | null
+  test_event_code: string | null
+  tested_at: string | null
+  page_id: string | null
+  whatsapp_number: string | null
+  has_access_token: boolean
+  has_page_token: boolean
+  has_leadgen_verify_token: boolean
+  has_intake_key: boolean
+  links: { code: string; label: string; source: string; campaign: string | null }[]
+}

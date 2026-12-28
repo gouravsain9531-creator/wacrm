@@ -8,6 +8,8 @@ export interface TrackingAction {
   rpc: string
   /** Accepted body fields. Each is passed on as `p_<name>`. */
   fields: Record<string, Kind>
+  /** May leave something to send to Meta. */
+  changes?: true
 }
 
 export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
@@ -16,6 +18,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   'save-call': {
     area: 'calls',
     rpc: 'tracking_save_call',
+    changes: true,
     fields: {
       lead_id: 'uuid', outcome: 'text', stage: 'text', note: 'text', tags: 'list', next_at: 'time',
       department: 'text', area: 'text', city: 'text', reason: 'text',
@@ -25,6 +28,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   'set-stage': {
     area: 'postVisit',
     rpc: 'tracking_set_stage',
+    changes: true,
     fields: { lead_id: 'uuid', stage: 'text', reason: 'text' },
   },
   'reception-search': { area: 'reception', rpc: 'tracking_reception_search', fields: { query: 'text' } },
@@ -32,6 +36,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   arrive: {
     area: 'reception',
     rpc: 'tracking_mark_arrived',
+    changes: true,
     fields: {
       lead_id: 'uuid', source: 'text', uhid: 'text', department: 'text', doctor: 'text',
       confirm_duplicate: 'bool',
@@ -40,6 +45,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   'walk-in': {
     area: 'reception',
     rpc: 'tracking_walk_in',
+    changes: true,
     fields: {
       name: 'text', mobile: 'text', uhid: 'text', attendant_mobile: 'text', age: 'int',
       department: 'text', doctor: 'text', confirm_duplicate: 'bool',
@@ -47,6 +53,15 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
   },
   dashboard: { area: 'dashboard', rpc: 'tracking_dashboard', fields: {} },
   audit: { area: 'audit', rpc: 'tracking_audit', fields: {} },
+  report: { area: 'reports', rpc: 'tracking_report', fields: { days: 'int' } },
+  'meta-sync': { area: 'reports', rpc: 'tracking_meta_sync', fields: {} },
+  'meta-retry': { area: 'reports', rpc: 'tracking_meta_retry', fields: {}, changes: true },
+  setup: { area: 'setup', rpc: 'tracking_setup', fields: {} },
+  'add-link': {
+    area: 'setup',
+    rpc: 'tracking_add_link',
+    fields: { label: 'text', source: 'text', campaign: 'text' },
+  },
   export: { area: 'export', rpc: 'tracking_export', fields: { hospital_id: 'uuid?', all: 'bool' } },
 }
 

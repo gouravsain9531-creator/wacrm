@@ -8,7 +8,19 @@ import { useAuth } from "@/hooks/use-auth";
 import { canUseTracking, type AccountRole } from "@/lib/auth/roles";
 import { downloadExport, switchHospital, tracking } from "@/lib/tracking/client";
 import type { AuditRow, Counts, Dashboard } from "@/lib/tracking/types";
+import { cn } from "@/lib/utils";
+import { MetaSync } from "./meta-sync";
+import { Reports } from "./reports";
+import { Setup } from "./setup";
 import { ErrorNote, errorText, Loading, Panel, TestBadge, when } from "./ui";
+
+const TABS = [
+  { id: "overview", label: "Overview", area: "dashboard" },
+  { id: "reports", label: "Reports", area: "reports" },
+  { id: "meta", label: "Meta sync", area: "reports" },
+  { id: "setup", label: "Setup", area: "setup" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 const METRICS: { key: keyof Counts; label: string; hint: string }[] = [
   { key: "leads", label: "Leads", hint: "Created" },
@@ -29,6 +41,8 @@ function HospitalDashboard({ role }: { role: AccountRole }) {
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("overview");
+  const tabs = TABS.filter((t) => canUseTracking(role, t.area));
   const seesAudit = canUseTracking(role, "audit");
 
   useEffect(() => {
@@ -91,57 +105,83 @@ function HospitalDashboard({ role }: { role: AccountRole }) {
           </div>
         ) : null}
       </div>
-      {error ? <ErrorNote>{error}</ErrorNote> : null}
-
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {METRICS.map((m) => (
-          <Panel key={m.key} title={m.hint}>
-            <dt className="text-sm text-muted-foreground">{m.label} today</dt>
-            <dd className="mt-1 text-3xl font-semibold tabular-nums">{data.today[m.key]}</dd>
-            <dd className="mt-1 text-sm text-muted-foreground tabular-nums">
-              {data.total[m.key]} in total
-            </dd>
-          </Panel>
-        ))}
-      </dl>
-
-      {data.hospitals.length > 1 ? (
-        <CountsTable
-          title="Your hospitals"
-          first="Hospital"
-          note="Today / total"
-          rows={data.hospitals.map((h) => ({
-            key: h.id,
-            name: h.name,
-            action: h.is_current ? null : (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void run(() => switchHospital(h.id, "/tracking"))}
-              >
-                Open
-              </Button>
-            ),
-            cell: (k) => `${h.today[k]} / ${h.total[k]}`,
-          }))}
-        />
+      {tabs.length > 1 ? (
+        <nav aria-label="Hospital dashboard" className="flex gap-1 overflow-x-auto border-b border-border">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium",
+                tab === t.id
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
       ) : null}
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+      {tab === "reports" ? <Reports /> : null}
+      {tab === "meta" ? <MetaSync /> : null}
+      {tab === "setup" ? <Setup /> : null}
+      {tab === "overview" ? (
+        <>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {METRICS.map((m) => (
+              <Panel key={m.key} title={m.hint}>
+                <dt className="text-sm text-muted-foreground">{m.label} today</dt>
+                <dd className="mt-1 text-3xl font-semibold tabular-nums">{data.today[m.key]}</dd>
+                <dd className="mt-1 text-sm text-muted-foreground tabular-nums">
+                  {data.total[m.key]} in total
+                </dd>
+              </Panel>
+            ))}
+          </dl>
 
-      <CountsTable
-        title="By source"
-        first="Source"
-        note="All time"
-        empty="No leads yet."
-        rows={data.sources.map((s) => ({
-          key: s.source,
-          name: s.source,
-          action: null,
-          cell: (k) => String(s[k]),
-        }))}
-      />
+          {data.hospitals.length > 1 ? (
+            <CountsTable
+              title="Your hospitals"
+              first="Hospital"
+              note="Today / total"
+              rows={data.hospitals.map((h) => ({
+                key: h.id,
+                name: h.name,
+                action: h.is_current ? null : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void run(() => switchHospital(h.id, "/tracking"))}
+                  >
+                    Open
+                  </Button>
+                ),
+                cell: (k) => `${h.today[k]} / ${h.total[k]}`,
+              }))}
+            />
+          ) : null}
 
-      {seesAudit ? <AuditList rows={audit} /> : null}
+          <CountsTable
+            title="By source"
+            first="Source"
+            note="All time"
+            empty="No leads yet."
+            rows={data.sources.map((s) => ({
+              key: s.source,
+              name: s.source,
+              action: null,
+              cell: (k) => String(s[k]),
+            }))}
+          />
+
+          {seesAudit ? <AuditList rows={audit} /> : null}
+        </>
+      ) : null}
     </div>
   );
 }

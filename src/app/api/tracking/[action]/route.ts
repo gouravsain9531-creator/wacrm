@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { ForbiddenError, getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { canUseTracking } from '@/lib/auth/roles'
+import { runMetaWork } from '@/lib/meta/sender'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { readArgs, TRACKING_ACTIONS } from '@/lib/tracking/actions'
 import { toCsv } from '@/lib/tracking/csv'
@@ -59,6 +60,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return NextResponse.json({ error: 'Could not save or load. Try again.' }, { status: 500 })
     }
 
+    // Right away after a change, now and then otherwise, so failed events
+    // are tried again even where no cron job is set up.
+    after(() => runMetaWork(action.changes))
+
     const headers = { 'Cache-Control': 'no-store' }
     if (name === 'export') {
       const rows = data as Record<string, unknown>[]
@@ -78,8 +83,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
 const EXPORT_COLUMNS = [
   'hospital',
-  'lead_code', 'patient_name', 'age', 'patient_mobile', 'attendant_mobile', 'source', 'campaign',
-  'ad_id', 'meta_lead_id', 'ctwa_clid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
-  'utm_content', 'department', 'problem', 'area', 'city', 'stage', 'lost_reason', 'tags',
+  'lead_code', 'patient_name', 'age', 'patient_mobile', 'attendant_mobile', 'source', 'stated_source',
+  'campaign', 'campaign_id', 'adset_id', 'ad_id', 'form_id', 'page_id', 'meta_lead_id',
+  'ctwa_clid', 'fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
+  'utm_content', 'landing_page', 'link_code', 'department', 'problem', 'area', 'city', 'stage', 'lost_reason', 'tags',
   'next_action_at', 'uhid', 'doctor_name', 'arrived_at', 'created_at', 'is_test',
 ]

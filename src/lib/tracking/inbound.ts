@@ -16,6 +16,8 @@ export async function ensureInboundLead(
     contactId: string
     conversationId: string
     referral?: unknown
+    /** May hold the code of a shared link or a website form. */
+    text?: string
   },
 ): Promise<void> {
   try {
@@ -24,6 +26,7 @@ export async function ensureInboundLead(
       p_contact_id: input.contactId,
       p_conversation_id: input.conversationId,
       p_referral: parseReferral(input.referral),
+      p_text: input.text?.slice(0, 1000) ?? null,
     })
     if (error) {
       console.error('[tracking] inbound lead not saved:', error.code, error.message)
