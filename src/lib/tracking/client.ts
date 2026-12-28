@@ -1,7 +1,38 @@
 /** Call one of the hospital screens' server actions. Throws with a readable message. */
 export async function tracking<T>(action: string, body: Record<string, unknown> = {}): Promise<T> {
-  const res = await post(action, body)
-  return (await res.json()) as T
+  const waiting = early
+  early = null // Any call may change what an earlier answer said.
+  if (waiting?.key === keyOf(action, body) && Date.now() - waiting.at < EARLY_MS) {
+    try {
+      return (await waiting.answer) as T
+    } catch {
+      // Ask again below.
+    }
+  }
+  return ask<T>(action, body)
+}
+
+const EARLY_MS = 5_000
+let early: { key: string; at: number; answer: Promise<unknown> } | null = null
+
+const keyOf = (action: string, body: Record<string, unknown>) => action + JSON.stringify(body)
+
+async function ask<T>(action: string, body: Record<string, unknown>): Promise<T> {
+  return (await (await post(action, body)).json()) as T
+}
+
+/**
+ * Ask for what a hospital screen shows first while the page is still
+ * starting up. The server checks the role as always; the screen's own
+ * first call then picks up the answer.
+ */
+export function startEarly(pathname: string): void {
+  const [action, body] =
+    pathname === '/calls' ? ['queue', { tab: 'new' }] : pathname === '/tracking' ? ['dashboard', {}] : []
+  if (!action || !body) return
+  const answer = ask(action, body)
+  answer.catch(() => {}) // Reported by the screen, if it still matters.
+  early = { key: keyOf(action, body), at: Date.now(), answer }
 }
 
 /** Save leads as a file: one hospital, or every hospital of the owner. */

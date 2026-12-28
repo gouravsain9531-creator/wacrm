@@ -2,6 +2,13 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  // These check the sign-in themselves, and the hospital screens wait for
+  // them: checking twice only makes people wait longer.
+  const path = request.nextUrl.pathname
+  if (path === '/api/hospitals' || path.startsWith('/api/tracking/')) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

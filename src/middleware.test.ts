@@ -114,6 +114,21 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
   });
 });
 
+describe("middleware — hospital APIs check the sign-in themselves", () => {
+  it.each(["/api/hospitals", "/api/tracking/queue"])("does not check it twice for %s", async (path) => {
+    refreshedCookies = [ROTATED];
+    const res = await middleware(new NextRequest(`https://app.test${path}`));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.cookies.get(ROTATED.name)).toBeUndefined();
+  });
+
+  it.each(["/api/hospitals/switch", "/api/account"])("still checks %s", async (path) => {
+    refreshedCookies = [ROTATED];
+    const res = await middleware(new NextRequest(`https://app.test${path}`));
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+});
+
 describe("middleware — every dashboard route requires a session", () => {
   // Read the route group rather than hard-coding a list, so a new page added
   // under src/app/(dashboard)/ fails here until it is added to

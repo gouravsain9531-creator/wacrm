@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '@/lib/auth/fake-session'
 
 type Write = {
   kind: 'insert' | 'update'
@@ -16,8 +17,6 @@ function makeSupabaseMock() {
       switch (table) {
         case 'profiles':
           return { data: { account_id: 'acct-1', account_role: 'admin' }, error: null }
-        case 'accounts':
-          return { data: { id: 'acct-1', name: 'Acme' }, error: null }
         case 'whatsapp_config':
           return { data: { waba_id: 'waba-1', access_token: 'enc' }, error: null }
         case 'message_templates':
@@ -50,9 +49,15 @@ function makeSupabaseMock() {
 
   return {
     auth: {
+      getSession: vi.fn(async () => fakeSession('user-1')),
       getUser: vi.fn(async () => ({ data: { user: { id: 'user-1' } }, error: null })),
     },
-    from: vi.fn((table: string) => builder(table)),
+    from: vi.fn((table: string) =>
+      // The caller's accounts are read as a list.
+      table === 'accounts'
+        ? { select: async () => ({ data: [{ id: 'acct-1', name: 'Acme' }], error: null }) }
+        : builder(table),
+    ),
   }
 }
 

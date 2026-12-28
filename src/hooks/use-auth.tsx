@@ -187,6 +187,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatusDetail(null);
     lastFetchedUserIdRef.current = userId;
     try {
+      // Asked for alongside the profile, not after it. RLS limits it to
+      // this person's accounts; the right one is picked by id below.
+      const accountsRequest = supabase
+        .from("accounts")
+        // default_currency added in migration 021; narrowed to the
+        // USD fallback below for older schemas where it reads null.
+        .select("id, name, default_currency")
+        .then((result) => result);
       let data: ProfileRow | null = null;
       for (let attempt = 1; ; attempt++) {
         const result = await supabase
@@ -235,13 +243,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // account name lookup itself can't.
         let accountRow: AccountSummary | null = null;
         if (data.account_id) {
-          const { data: account, error: accountErr } = await supabase
-            .from("accounts")
-            // default_currency added in migration 021; narrowed to the
-            // USD fallback below for older schemas where it reads null.
-            .select("id, name, default_currency")
-            .eq("id", data.account_id)
-            .maybeSingle();
+          const accountId = data.account_id;
+          const { data: accounts, error: accountErr } = await accountsRequest;
+          const account = accounts?.find((a) => a.id === accountId);
           if (accountErr) {
             console.error("[AuthProvider] fetchAccount error:", {
               message: accountErr.message,
@@ -335,7 +339,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // (header, sidebar) can render from the user object alone,
           // profile enriches async. Callers that need to branch on
           // profile data gate on `profileLoading` instead.
-          fetchProfile(currentUser.id);
+          // The auth listener below may have asked already.
+          if (currentUser.id !== lastFetchedUserIdRef.current) {
+            fetchProfile(currentUser.id);
+          }
         } else {
           // No user → no profile to load. Flip profileLoading off so
           // pages that gate on it don't wait forever on the logged-out
