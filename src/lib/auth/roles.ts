@@ -170,9 +170,9 @@ export function homePath(role: AccountRole): string {
   return "/dashboard";
 }
 
-const CALLER_PATHS = ["/calls", "/inbox", "/notifications", "/contacts", "/settings"];
+const CALLER_PATHS = ["/calls", "/inbox", "/notifications"];
 const STAFF_PATHS: Partial<Record<AccountRole, readonly string[]>> = {
-  reception: ["/reception", "/settings"],
+  reception: ["/reception", "/notifications"],
   caller: CALLER_PATHS,
   agent: CALLER_PATHS,
 };
