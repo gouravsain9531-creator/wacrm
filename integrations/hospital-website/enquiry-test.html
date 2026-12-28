@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Enquiry form test</title>
+</head>
+<body>
+
+<!-- COPY FROM HERE into the real page once the test has passed -->
+<style>
+  .enquiry { box-sizing: border-box; max-width: 28rem; margin: 1rem auto; padding: 1rem; font: 16px/1.5 system-ui, sans-serif; }
+  .enquiry label { display: block; margin-bottom: 1rem; font-weight: 600; }
+  .enquiry input, .enquiry textarea { box-sizing: border-box; display: block; width: 100%; margin-top: .25rem; padding: .75rem; border: 1px solid #767676; border-radius: .5rem; font: inherit; font-weight: 400; }
+  .enquiry button { width: 100%; padding: .9rem; border: 0; border-radius: .5rem; background: #0b6e4f; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .enquiry button:disabled { opacity: .6; }
+  .enquiry .hide { position: absolute; left: -9999px; }
+  .enquiry small { display: block; margin-top: .75rem; color: #555; }
+</style>
+<form class="enquiry" data-enquiry method="post" action="/enquiry.php">
+  <label>Your name
+    <input name="name" required maxlength="200" autocomplete="name">
+  </label>
+  <label>Mobile number
+    <input name="mobile" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" pattern="[0-9+ ()\-]{10,20}" title="At least 10 digits">
+  </label>
+  <label>Your concern, in your own words
+    <textarea name="concern" required maxlength="500" rows="4"></textarea>
+  </label>
+  <div class="hide" aria-hidden="true">
+    <label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label>
+  </div>
+  <input type="hidden" name="landing_page">
+  <button type="submit">Continue on WhatsApp</button>
+  <small>The hospital will use these details to call or message you about your enquiry.</small>
+</form>
+<!-- COPY UP TO HERE -->
+
+<script src="/enquiry.js" defer></script>
+</body>
+</html>

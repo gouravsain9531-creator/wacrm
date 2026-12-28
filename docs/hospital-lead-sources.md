@@ -27,17 +27,8 @@ The answer is `{ "saved": true, "reference": "SRK-…", "whatsapp_url": "https:/
 Send the visitor to `whatsapp_url`: the code in the text joins the chat to the
 same lead. Limits: 60 forms a minute per hospital, 5 an hour per mobile.
 
-```php
-$answer = json_decode(file_get_contents('https://YOUR-CRM/api/intake/website', false,
-  stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
-    'header' => "Content-Type: application/json\r\nx-intake-key: " . getenv('CRM_INTAKE_KEY'),
-    'content' => json_encode([
-      'name' => $_POST['name'], 'mobile' => $_POST['mobile'], 'concern' => $_POST['concern'],
-      'company' => $_POST['company'], 'landing_page' => $_POST['landing_page'],
-      'user_agent' => $_SERVER['HTTP_USER_AGENT'],
-    ])]])), true);
-if (!empty($answer['whatsapp_url'])) header('Location: ' . $answer['whatsapp_url']);
-```
+Ready-made files for a PHP or WordPress website, with the steps:
+[`integrations/hospital-website`](../integrations/hospital-website/README.md).
 
 Source by link: `gclid` or `utm_source=google|gbp` is Google; Facebook or
 Instagram with a paid `utm_medium` is Meta Ad; Instagram without one is
