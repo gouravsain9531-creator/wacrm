@@ -154,7 +154,9 @@ export const TRACKING_ROLES = {
   dashboard: ["owner", "admin", "viewer"],
   postVisit: ["owner", "admin"],
   audit: ["owner", "admin"],
+  reports: ["owner", "admin"],
   export: ["owner"],
+  setup: ["owner"],
 } as const satisfies Record<string, readonly AccountRole[]>;
 
 export type TrackingArea = keyof typeof TRACKING_ROLES;

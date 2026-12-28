@@ -16,6 +16,7 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { ensureInboundLead } from '@/lib/tracking/inbound'
+import { runMetaWork } from '@/lib/meta/sender'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
 import {
@@ -293,6 +294,8 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error('Error processing webhook:', error)
     }
+    // A message may have made a lead from an ad.
+    await runMetaWork()
   })
 
   return NextResponse.json({ status: 'received' }, { status: 200 })
@@ -837,6 +840,7 @@ async function processMessage(
     contactId: contactRecord.id,
     conversationId: conversation.id,
     referral: message.referral,
+    text: message.text?.body,
   })
 
   // If this contact was a recent broadcast recipient, flag the reply

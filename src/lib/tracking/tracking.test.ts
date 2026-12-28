@@ -6,6 +6,10 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(),
 }))
 
+vi.mock('next/server', async (original) => ({
+  ...(await original<typeof import('next/server')>()),
+  after: () => {},
+}))
 vi.mock('@/lib/auth/account', async (original) => ({
   ...(await original<typeof import('@/lib/auth/account')>()),
   getCurrentAccount: async () => ({
@@ -54,6 +58,11 @@ describe('tracking API: who may do what', () => {
     'walk-in': ['owner', 'admin', 'reception'],
     dashboard: ['owner', 'admin', 'viewer'],
     audit: ['owner', 'admin'],
+    report: ['owner', 'admin'],
+    'meta-sync': ['owner', 'admin'],
+    'meta-retry': ['owner', 'admin'],
+    setup: ['owner'],
+    'add-link': ['owner'],
     export: ['owner'],
   }
   for (const [action, roles] of Object.entries(allowed)) {
@@ -192,12 +201,14 @@ describe('inbound WhatsApp lead', () => {
     await ensureInboundLead({ rpc } as unknown as SupabaseClient, {
       ...input,
       referral: { source_type: 'ad', source_id: '123', ctwa_clid: 'clid', junk: 1 },
+      text: 'Hello! Ref: ABCDEF',
     })
     expect(rpc).toHaveBeenCalledWith('tracking_inbound_lead', {
       p_account_id: 'a',
       p_contact_id: 'c',
       p_conversation_id: 'v',
       p_referral: { source_type: 'ad', source_id: '123', ctwa_clid: 'clid' },
+      p_text: 'Hello! Ref: ABCDEF',
     })
   })
 
