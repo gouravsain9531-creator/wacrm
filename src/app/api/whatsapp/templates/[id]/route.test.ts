@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '@/lib/auth/fake-session'
 
 // ---------------------------------------------------------------------------
 // Regression coverage for GHSA-m4fx-g6pr-hrw8 (WACRM-002 / WACRM-003), the
@@ -41,8 +42,6 @@ function makeSupabaseMock() {
             data: { account_id: 'acct-1', account_role: callerRole },
             error: null,
           }
-        case 'accounts':
-          return { data: { id: 'acct-1', name: 'Acme' }, error: null }
         case 'message_templates':
           return { data: templateRow, error: null }
         case 'whatsapp_config':
@@ -80,12 +79,18 @@ function makeSupabaseMock() {
 
   return {
     auth: {
+      getSession: vi.fn(async () => fakeSession('user-1')),
       getUser: vi.fn(async () => ({
         data: { user: { id: 'user-1' } },
         error: null,
       })),
     },
-    from: vi.fn((table: string) => builder(table)),
+    from: vi.fn((table: string) =>
+      // The caller's accounts are read as a list.
+      table === 'accounts'
+        ? { select: async () => ({ data: [{ id: 'acct-1', name: 'Acme' }], error: null }) }
+        : builder(table),
+    ),
   }
 }
 

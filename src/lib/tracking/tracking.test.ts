@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/account', async (original) => ({
 }))
 
 import { POST } from '@/app/api/tracking/[action]/route'
-import { ACCOUNT_ROLES, canDownloadMedia, canExportData, canOpenPath, canUseTracking, homePath } from '@/lib/auth/roles'
+import { ACCOUNT_ROLES, canDownloadMedia, canExportData, canOpenPath, canUseTracking, homePath, type AccountRole } from '@/lib/auth/roles'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { stagesFor } from './constants'
 import { csvCell, toCsv } from './csv'
@@ -170,12 +170,15 @@ describe('pages per role', () => {
     for (const role of ACCOUNT_ROLES) expect(canOpenPath(role, homePath(role)), role).toBe(true)
   })
   it('keeps reception out of the CRM and callers out of the rest', () => {
-    for (const path of ['/inbox', '/contacts', '/calls', '/tracking', '/dashboard']) {
-      expect(canOpenPath('reception', path), path).toBe(false)
-    }
-    for (const path of ['/reception', '/tracking', '/broadcasts', '/dashboard']) {
-      expect(canOpenPath('caller', path), path).toBe(false)
-    }
+    const pages = [
+      '/tracking', '/calls', '/reception', '/dashboard', '/inbox', '/notifications', '/contacts',
+      '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/settings',
+    ]
+    const open = (role: AccountRole) =>
+      pages.filter((path) => canOpenPath(role, path) || canOpenPath(role, `${path}/x`))
+    expect(open('caller')).toEqual(['/calls', '/inbox', '/notifications'])
+    expect(open('reception')).toEqual(['/reception', '/notifications'])
+    expect(open('owner')).toEqual(pages)
     expect(canUseTracking('caller', 'export')).toBe(false)
     expect(canUseTracking('reception', 'export')).toBe(false)
   })

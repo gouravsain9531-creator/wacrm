@@ -17,7 +17,7 @@ import { BrowserNotificationsListener } from "@/components/notifications/browser
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const { user, loading, profile, profileLoading } = useAuth();
-  const { canOpen, home, loading: hospitalsLoading } = useHospitals();
+  const { canOpen, home, loading: hospitalsLoading, roleRemembered } = useHospitals();
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("DashboardShell");
@@ -38,6 +38,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   // until the role is known so the wrong screen never flashes up.
   const roleKnown = !!profile || !profileLoading;
   const allowed = canOpen(pathname);
+  // The main dashboard reads nothing from the profile but the name, so it
+  // need not wait for it where the last visit already said who this is.
+  const showPage = roleKnown
+    ? allowed || !profile
+    : roleRemembered && allowed && pathname === "/dashboard";
   const misplaced = !!profile && !hospitalsLoading && !allowed;
   useEffect(() => {
     if (misplaced) router.replace(home);
@@ -72,7 +77,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
-          {roleKnown && (allowed || !profile) ? (
+          {showPage ? (
             children
           ) : (
             <div className="flex justify-center py-16">

@@ -134,7 +134,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const { canOpen, home } = useHospitals();
+  const { canOpen, home, loading: hospitalsLoading } = useHospitals();
+  const settings = bottomNavItems.filter((item) => canOpen(item.href));
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -246,6 +247,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    // Other pages wait until this one has what it needs.
+                    prefetch={hospitalsLoading ? false : undefined}
                     className={cn(
                       // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
@@ -287,10 +290,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             })}
           </ul>
 
-          <div className="my-4 border-t border-border" />
+          {settings.length ? <div className="my-4 border-t border-border" /> : null}
 
           <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
+            {settings.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>
@@ -379,31 +382,35 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               sideOffset={6}
               className="min-w-56 bg-popover text-popover-foreground ring-border"
             >
-              <DropdownMenuItem
-                render={
-                  <Link
-                    href="/settings?tab=profile"
-                    onClick={onClose}
-                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-                  />
-                }
-              >
-                <User className="size-4" />
-                {t("menuProfile")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                render={
-                  <Link
-                    href="/settings?tab=whatsapp"
-                    onClick={onClose}
-                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
-                  />
-                }
-              >
-                <Settings className="size-4" />
-                {t("menuSettings")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="bg-border" />
+              {canOpen("/settings") ? (
+                <>
+                  <DropdownMenuItem
+                    render={
+                      <Link
+                        href="/settings?tab=profile"
+                        onClick={onClose}
+                        className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                      />
+                    }
+                  >
+                    <User className="size-4" />
+                    {t("menuProfile")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    render={
+                      <Link
+                        href="/settings?tab=whatsapp"
+                        onClick={onClose}
+                        className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                      />
+                    }
+                  >
+                    <Settings className="size-4" />
+                    {t("menuSettings")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-border" />
+                </>
+              ) : null}
               <DropdownMenuItem
                 onClick={signOut}
                 className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"

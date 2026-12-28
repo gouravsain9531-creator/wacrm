@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '@/lib/auth/fake-session'
 
 // ---------------------------------------------------------------------------
 // Tests for the `contact_id` send path (issue #296): sending an approved
@@ -43,8 +44,6 @@ function makeSupabaseMock() {
             data: { account_id: 'acct-1', account_role: callerRole },
             error: null,
           }
-        case 'accounts':
-          return { data: { id: 'acct-1', name: 'Acme' }, error: null }
         case 'contacts':
           return { data: contactRow, error: null }
         case 'conversations':
@@ -128,12 +127,18 @@ function makeSupabaseMock() {
 
   return {
     auth: {
+      getSession: vi.fn(async () => fakeSession('user-1')),
       getUser: vi.fn(async () => ({
         data: { user: { id: 'user-1' } },
         error: null,
       })),
     },
-    from: vi.fn((table: string) => builder(table)),
+    from: vi.fn((table: string) =>
+      // The caller's accounts are read as a list.
+      table === 'accounts'
+        ? { select: async () => ({ data: [{ id: 'acct-1', name: 'Acme' }], error: null }) }
+        : builder(table),
+    ),
   }
 }
 

@@ -94,6 +94,16 @@ export interface AccountContext {
   account: { id: string; name: string };
 }
 
+/** The user id inside an access token. Unverified: check it with getUser(). */
+function tokenSubject(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolve the caller's user + account + role in one round trip.
  *
@@ -109,19 +119,36 @@ export interface AccountContext {
 export async function getCurrentAccount(): Promise<AccountContext> {
   const supabase = await createClient();
 
+  // The three lookups run side by side: every page load waits for this.
+  // The user id comes from the cookie, so nothing is returned until
+  // Supabase has confirmed that same token below.
   const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser();
-  if (userErr || !user) {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const claimedId = session ? tokenSubject(session.access_token) : null;
+  if (!session || !claimedId) {
     throw new UnauthorizedError();
   }
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("account_id, account_role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [
+    {
+      data: { user },
+      error: userErr,
+    },
+    { data, error },
+    { data: accounts, error: accountErr },
+  ] = await Promise.all([
+    supabase.auth.getUser(session.access_token),
+    supabase
+      .from("profiles")
+      .select("account_id, account_role")
+      .eq("user_id", claimedId)
+      .maybeSingle(),
+    // RLS limits this to the caller's accounts; the right one is picked below.
+    supabase.from("accounts").select("id, name"),
+  ]);
+  if (userErr || !user || user.id !== claimedId) {
+    throw new UnauthorizedError();
+  }
 
   if (error) {
     console.error("[getCurrentAccount] profile fetch error:", error);
@@ -150,16 +177,11 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   // and takes down the entire account context (issue #294). A lookup by
   // id needs no relationship inference and is gated by the same accounts
   // RLS, so it stays robust against cache staleness and older schemas.
-  const { data: account, error: accountErr } = await supabase
-    .from("accounts")
-    .select("id, name")
-    .eq("id", data.account_id)
-    .maybeSingle();
-
   if (accountErr) {
     console.error("[getCurrentAccount] account fetch error:", accountErr);
     throw new ForbiddenError(t("loadContext"));
   }
+  const account = accounts?.find((a) => a.id === data.account_id);
   if (!account) {
     // account_id points at no readable account row — orphaned profile
     // or an RLS gap. Same "can't scope this user" outcome as above.

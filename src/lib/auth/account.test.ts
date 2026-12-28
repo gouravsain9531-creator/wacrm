@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fakeSession } from "./fake-session";
 
 // getCurrentAccount resolves the caller's account context. The
 // regression this file guards (issue #294): account loading must NOT
@@ -18,8 +19,12 @@ interface BuilderCall {
   eqArgs: [string, unknown][];
 }
 
+const tokenFor = (id: string) => fakeSession(id).data.session!.access_token;
+
 function makeClient(opts: {
   user: { id: string } | null;
+  /** Access token in the cookie; by default one that names `user`. */
+  token?: string;
   userErr?: unknown;
   byTable: Record<string, { data: unknown; error: unknown }>;
 }) {
@@ -42,6 +47,11 @@ function makeClient(opts: {
           opts.byTable[table] ?? { data: null, error: null },
         );
       },
+      // A list: awaited without maybeSingle().
+      then(done: (result: unknown) => unknown) {
+        const { data, error } = opts.byTable[table] ?? { data: null, error: null };
+        return Promise.resolve({ data: data ? [data] : [], error }).then(done);
+      },
     };
     return builder;
   };
@@ -50,6 +60,16 @@ function makeClient(opts: {
     calls,
     client: {
       auth: {
+        getSession: () =>
+          Promise.resolve({
+            data: {
+              session: opts.token
+                ? { access_token: opts.token }
+                : opts.user
+                  ? { access_token: tokenFor(opts.user.id) }
+                  : null,
+            },
+          }),
         getUser: () =>
           Promise.resolve({
             data: { user: opts.user },
@@ -97,13 +117,41 @@ describe("getCurrentAccount", () => {
       account: { id: "acct-1", name: "Acme" },
     });
 
-    // Two queries: profiles by user_id, then accounts by id. Neither
+    // Two queries side by side: profiles by user_id, and accounts. Neither
     // selects an embedded relationship — the regression guard.
     expect(calls.map((c) => c.table)).toEqual(["profiles", "accounts"]);
     expect(calls[0].columns).not.toMatch(/accounts!/);
     expect(calls[0].eqArgs).toEqual([["user_id", "user-1"]]);
     expect(calls[1].columns).not.toMatch(/accounts!/);
-    expect(calls[1].eqArgs).toEqual([["id", "acct-1"]]);
+    expect(calls[1].eqArgs).toEqual([]);
+  });
+
+  it("refuses a cookie that Supabase does not confirm for the same person", async () => {
+    const byTable = {
+      profiles: { data: { account_id: "acct-1", account_role: "owner" }, error: null },
+      accounts: { data: { id: "acct-1", name: "Acme" }, error: null },
+    };
+    for (const opts of [
+      { user: { id: "user-1" }, token: tokenFor("someone-else"), byTable },
+      { user: null, token: tokenFor("user-1"), byTable },
+      { user: { id: "user-1" }, token: "not-a-token", byTable },
+      { user: { id: "user-1" }, userErr: { message: "expired" }, byTable },
+    ]) {
+      createClient.mockReturnValue(makeClient(opts).client);
+      await expect(getCurrentAccount()).rejects.toBeInstanceOf(UnauthorizedError);
+    }
+  });
+
+  it("does not use an account other than the one on the profile", async () => {
+    const { client } = makeClient({
+      user: { id: "user-1" },
+      byTable: {
+        profiles: { data: { account_id: "acct-1", account_role: "owner" }, error: null },
+        accounts: { data: { id: "acct-2", name: "Other" }, error: null },
+      },
+    });
+    createClient.mockReturnValue(client);
+    await expect(getCurrentAccount()).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("throws UnauthorizedError when there is no session", async () => {

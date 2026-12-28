@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '@/lib/auth/fake-session'
 
 let callerRole = 'admin'
 let signedIn = true
@@ -33,8 +34,6 @@ function makeSupabaseMock() {
             data: { account_id: 'acct-1', account_role: callerRole },
             error: null,
           }
-        case 'accounts':
-          return { data: { id: 'acct-1', name: 'Acme' }, error: null }
         case 'whatsapp_config':
           return { data: storedConfig, error: null }
         default:
@@ -65,13 +64,19 @@ function makeSupabaseMock() {
 
   return {
     auth: {
+      getSession: vi.fn(async () => fakeSession(signedIn ? 'user-1' : null)),
       getUser: vi.fn(async () =>
         signedIn
           ? { data: { user: { id: 'user-1' } }, error: null }
           : { data: { user: null }, error: { message: 'no session' } },
       ),
     },
-    from: vi.fn((table: string) => builder(table)),
+    from: vi.fn((table: string) =>
+      // The caller's accounts are read as a list.
+      table === 'accounts'
+        ? { select: async () => ({ data: [{ id: 'acct-1', name: 'Acme' }], error: null }) }
+        : builder(table),
+    ),
   }
 }
 
