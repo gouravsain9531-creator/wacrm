@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { tracking } from "@/lib/tracking/client";
 import { LINK_SOURCES } from "@/lib/tracking/constants";
 import type { Setup as SetupData } from "@/lib/tracking/types";
+import { FacebookPage } from "./facebook-page";
 import { ErrorNote, errorText, Field, Loading, Panel, Select, TextInput, when } from "./ui";
 import { useTracking } from "./use-tracking";
 
@@ -151,15 +152,31 @@ function MetaPanel({ setup, reload }: PanelProps) {
 }
 
 function FormsPanel({ setup, reload }: PanelProps) {
+  const [byHand, setByHand] = useState(0);
   return (
-    <Panel>
+    <Panel id="lead-forms" className="scroll-mt-4">
       <h3 className="font-semibold">Meta lead forms</h3>
-      <SetupForm reload={reload}>
-        <Field label="Facebook Page ID">
-          <TextInput name="page_id" inputMode="numeric" defaultValue={setup.page_id ?? ""} />
-        </Field>
-        <SecretField label="Page access token" name="page_token" saved={setup.has_page_token} />
-      </SetupForm>
+      {/* The key asks Meta again after a token was entered by hand. */}
+      <FacebookPage key={byHand} reload={reload} />
+      <details className="mt-4 border-t border-border pt-4">
+        <summary className="cursor-pointer text-sm">Enter a Page token by hand instead</summary>
+        <SetupForm
+          reload={() => {
+            setByHand((n) => n + 1);
+            reload();
+          }}
+        >
+          <Field label="Facebook Page ID">
+            <TextInput
+              key={setup.page_id}
+              name="page_id"
+              inputMode="numeric"
+              defaultValue={setup.page_id ?? ""}
+            />
+          </Field>
+          <SecretField label="Page access token" name="page_token" saved={setup.has_page_token} />
+        </SetupForm>
+      </details>
       <div className="mt-4 border-t border-border pt-4 text-sm">
         <p>Webhook address for the Page (field: leadgen)</p>
         <CopyLine text={`${window.location.origin}/api/meta/leadgen`} />
