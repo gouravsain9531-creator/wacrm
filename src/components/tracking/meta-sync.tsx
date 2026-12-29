@@ -5,7 +5,7 @@ import { RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { tracking } from "@/lib/tracking/client";
-import { META_EVENTS } from "@/lib/tracking/constants";
+import { META_EVENTS, sourceLabel } from "@/lib/tracking/constants";
 import type { MetaMode, MetaSync as Sync } from "@/lib/tracking/types";
 import { Heading, Table } from "./reports";
 import { Chip, ErrorNote, errorText, Loading, Panel, TestBadge, when } from "./ui";
@@ -112,7 +112,7 @@ export function MetaSync() {
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{lead.lead_code}</span>
                     {lead.is_test ? <TestBadge /> : null}
-                    <span className="text-muted-foreground">{lead.source}</span>
+                    <span className="text-muted-foreground">{sourceLabel(lead.source)}</span>
                   </div>
                   {internal ? (
                     <p className="mt-1 text-sm text-muted-foreground">

@@ -10,6 +10,10 @@ const RULES: Record<string, { label: string; test: RegExp; say: string }> = {
   page_id: { label: 'Page ID', ...ID },
   test_event_code: { label: 'Test event code', test: /^[A-Za-z0-9_-]{3,40}$/, say: 'looks like TEST12345' },
   whatsapp_number: { label: 'WhatsApp number', test: /^\d{10,15}$/, say: 'needs the country code, digits only' },
+  form_url: {
+    label: 'Form page', test: /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s?#"<>]*)?$/i,
+    say: 'is a full address like https://hospital.com/enquiry, without ? or #',
+  },
   work_start: { label: 'Opening time', ...TIME },
   work_end: { label: 'Closing time', ...TIME },
 }

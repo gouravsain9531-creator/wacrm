@@ -1,5 +1,5 @@
 -- Source IDs, closing rules, the send-once queue, Meta settings and reports
--- (migrations 081 and 082). Every block raises on the first breach.
+-- (migrations 081 to 083). Every block raises on the first breach.
 BEGIN;
 
 CREATE FUNCTION pg_temp.act_as(p_user TEXT) RETURNS VOID LANGUAGE sql AS $$
@@ -245,6 +245,59 @@ BEGIN
   PERFORM pg_temp.must_fail('unreachable on the first call', pg_temp.call(v_lead, 'No Answer', 'Lost', 'Not reachable'), '%1 of 6 calls%');
   PERFORM pg_temp.must_be('a refused close saves nothing', (SELECT stage = 'New' AND call_count = 0 FROM leads WHERE id = v_lead));
   PERFORM pg_temp.act_as('');
+END;
+$$;
+
+-- ------------------------------------------------------------
+-- Correcting a source by hand: staff yes, viewer no, always in the log
+-- ------------------------------------------------------------
+DO $$
+DECLARE
+  v_lead UUID;
+  v_events TEXT;
+  v_user TEXT;
+  v_source TEXT;
+  v JSONB;
+BEGIN
+  v_lead := (tracking_intake_lead('20000000-0000-4000-8000-00000000000a',
+    '{"name":"TEST","mobile":"9000000088","source":"Website","fbclid":"f88","landing_page":"https://h.test/x"}')->>'lead_id')::uuid;
+  v_events := pg_temp.events(v_lead);
+  FOR v_user, v_source IN VALUES ('a1', 'Facebook'), ('a2', 'GBP'), ('a4', 'Google Ads'), ('a0', 'Instagram') LOOP
+    PERFORM pg_temp.act_as(v_user);
+    SET LOCAL ROLE authenticated;
+    v := tracking_set_source(v_lead, v_source);
+    RESET ROLE;
+    PERFORM pg_temp.must_be(v_user || ' corrects the source',
+      v->>'source' = v_source AND (SELECT source FROM leads WHERE id = v_lead) = v_source);
+  END LOOP;
+  PERFORM tracking_set_source(v_lead, 'Instagram');  -- no change, no line in the log
+  PERFORM pg_temp.must_be('who, from what, to what', (
+    SELECT string_agg(actor_role || ':' || (details->>'source_before') || '>' || (details->>'source'), ',' ORDER BY id)
+    FROM tracking_audit_log WHERE entity_id = v_lead AND details ? 'source_before')
+    = 'caller:Website>Facebook,reception:Facebook>GBP,admin:GBP>Google Ads,owner:Google Ads>Instagram');
+  PERFORM pg_temp.must_be('click ID and Meta events stay',
+    (SELECT fbclid = 'f88' FROM leads WHERE id = v_lead) AND pg_temp.events(v_lead) = v_events);
+  PERFORM pg_temp.must_fail('old source chosen', format('SELECT tracking_set_source(%L, ''Google'')', v_lead), '%Choose the source%');
+  PERFORM pg_temp.must_fail('unknown source chosen', format('SELECT tracking_set_source(%L, ''YouTube'')', v_lead), '%Choose the source%');
+  PERFORM pg_temp.must_fail('lead of nobody', 'SELECT tracking_set_source(gen_random_uuid(), ''GBP'')', '%not found%');
+  PERFORM pg_temp.must_fail('source changed directly after a correction',
+    format('UPDATE leads SET source = ''GBP'' WHERE id = %L', v_lead), '%cannot be changed%');
+
+  PERFORM pg_temp.must_be('queue filter', (SELECT bool_and(r->>'source' = 'Instagram') AND count(*) >= 1
+    FROM jsonb_array_elements(tracking_queue('new', 'Instagram')->'rows') r));
+  PERFORM pg_temp.must_be('filter keeps the counts',
+    tracking_queue('new', 'GBP')->'counts' = tracking_queue('new')->'counts');
+
+  FOREACH v_source IN ARRAY ARRAY['Facebook', 'GBP', 'Google Ads'] LOOP
+    PERFORM pg_temp.must_be(v_source || ' link', length(tracking_add_link('TEST', v_source)) = 6);
+  END LOOP;
+  PERFORM pg_temp.act_as('a3');
+  PERFORM pg_temp.must_fail('viewer corrects the source', format('SELECT tracking_set_source(%L, ''GBP'')', v_lead), '%role%');
+  PERFORM pg_temp.act_as('');
+
+  -- An old name is still accepted, so older leads and links keep working.
+  INSERT INTO leads (hospital_id, lead_code, source, is_test)
+  VALUES ('20000000-0000-4000-8000-00000000000a', 'SRK-ZZZZ2', 'Reception-Digital', TRUE);
 END;
 $$;
 

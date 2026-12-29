@@ -146,11 +146,12 @@ export function canExportData(role: AccountRole): boolean {
 
 // Hospital tracking. These roles are not a ladder (a caller must not
 // mark a visit, reception must not log a call), so each screen lists who
-// may use it. The database functions in migrations 077 and 080 enforce the same
+// may use it. The database functions in migrations 077, 080 and 083 enforce the same
 // lists; keep them in step.
 export const TRACKING_ROLES = {
   calls: ["owner", "admin", "caller", "agent"],
   reception: ["owner", "admin", "reception"],
+  leadSource: ["owner", "admin", "caller", "agent", "reception"],
   dashboard: ["owner", "admin", "viewer"],
   postVisit: ["owner", "admin"],
   audit: ["owner", "admin"],

@@ -13,6 +13,7 @@ import {
 import type { OpenLead, TimelineItem } from "@/lib/tracking/types";
 import { cn } from "@/lib/utils";
 import { ClosingReason } from "./closing-reason";
+import { LeadSource } from "./lead-source";
 import {
   ErrorNote, errorText, Field, Loading, Panel, Select, StageBadge, SuggestInput, TestBadge,
   TextInput, toLocalInput, when,
@@ -97,8 +98,14 @@ export function LeadPanel({
             ) : null}
           </div>
         </div>
+        <div className="mt-4">
+          <LeadSource
+            leadId={lead.id}
+            source={lead.source}
+            onSaved={(source) => setData((d) => d && { ...d, lead: { ...d.lead, source } })}
+          />
+        </div>
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-          <Fact label="Source" value={lead.source} />
           <Fact label="Department" value={lead.department} />
           <Fact label="Area, city" value={[lead.area, lead.city].filter(Boolean).join(", ")} />
           <Fact label="Age" value={lead.age} />

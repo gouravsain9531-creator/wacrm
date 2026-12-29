@@ -8,12 +8,14 @@ const PAID = /^(cpc|ppc|paid|paid[-_ ]?social|paid[-_ ]?search|ads?)$/i
 
 /** Where a website visitor came from, by the marks on the link they used. */
 export function detectSource(marks: { utm_source?: string; utm_medium?: string; gclid?: string }): string {
-  const from = marks.utm_source?.toLowerCase() ?? ''
-  if (marks.gclid || /^(google|gbp|gmb|google[-_ ]?(ads|business|maps|my[-_ ]?business))$/.test(from)) return 'Google'
-  if (/^(fb|facebook|ig|instagram|meta|an|msg|messenger)$/.test(from)) {
-    if (PAID.test(marks.utm_medium ?? '')) return 'Meta Ad'
-    if (/^(ig|instagram)$/.test(from)) return 'Instagram'
-  }
+  const from = (marks.utm_source ?? '').toLowerCase().replace(/[-_ ]+/g, '')
+  const paid = PAID.test(marks.utm_medium ?? '')
+  // Only a click on a Google ad carries a gclid.
+  if (marks.gclid || from === 'googleads' || (paid && from === 'google')) return 'Google Ads'
+  if (/^(gbp|gmb|google(business(profile)?|mybusiness|maps))$/.test(from)) return 'GBP'
+  if (paid && /^(fb|facebook|ig|instagram|meta|an|msg|messenger)$/.test(from)) return 'Meta Ad'
+  if (/^(ig|instagram)$/.test(from)) return 'Instagram'
+  if (/^(fb|facebook)$/.test(from)) return 'Facebook'
   // A Facebook click ID alone does not say "ad": shared posts carry one too.
   return 'Website'
 }

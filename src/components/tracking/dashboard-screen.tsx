@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { canUseTracking, type AccountRole } from "@/lib/auth/roles";
+import { sourceLabel, withEverySource } from "@/lib/tracking/constants";
 import { downloadExport, switchHospital, tracking } from "@/lib/tracking/client";
 import type { AuditRow, Counts, Dashboard } from "@/lib/tracking/types";
 import { cn } from "@/lib/utils";
@@ -174,10 +175,13 @@ function HospitalDashboard({ role }: { role: AccountRole }) {
             title="By source"
             first="Source"
             note="All time"
-            empty="No leads yet."
-            rows={data.sources.map((s) => ({
+            rows={withEverySource(
+              data.sources,
+              (s) => s.source,
+              (source) => ({ source, leads: 0, contacted: 0, appointments: 0, visited: 0, lost: 0 }),
+            ).map((s) => ({
               key: s.source,
-              name: s.source,
+              name: sourceLabel(s.source),
               action: null,
               cell: (k) => String(s[k]),
             }))}
@@ -292,6 +296,9 @@ function AuditList({ rows }: { rows: AuditRow[] | null }) {
 
 function describe({ action, entity, lead_code, details: d }: AuditRow): string {
   const text = (key: string) => (typeof d?.[key] === "string" ? (d[key] as string) : "");
+  const corrected = text("source_before")
+    ? `: ${sourceLabel(text("source_before"))} → ${sourceLabel(text("source"))}`
+    : "";
   const moved = d?.from_stage && d.from_stage !== d.to_stage ? `, ${d.from_stage} → ${d.to_stage}` : "";
   switch (action) {
     case "view":
@@ -303,7 +310,7 @@ function describe({ action, entity, lead_code, details: d }: AuditRow): string {
       return `searched by ${text("by")}, found ${found.length ? found.join(", ") : "nobody"}`;
     }
     case "create":
-      return `created ${lead_code} from ${text("source")}`;
+      return `created ${lead_code} from ${sourceLabel(text("source"))}`;
     case "access":
       if (entity === "member") {
         return `changed access of ${text("member")}: ${text("from_role")} → ${text("to_role")}`;
@@ -312,7 +319,7 @@ function describe({ action, entity, lead_code, details: d }: AuditRow): string {
     case "export":
       return `exported ${d.rows} leads${d.combined ? ", together with all hospitals" : ""}`;
     case "change":
-      if (lead_code) return `${text("event") || "changed"} ${lead_code}${moved}`;
+      if (lead_code) return `${text("event") || "changed"} ${lead_code}${corrected}${moved}`;
       break;
   }
   return [text("event") || `${action} ${entity}`, lead_code].filter(Boolean).join(" ");
