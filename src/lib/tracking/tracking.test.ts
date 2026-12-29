@@ -56,6 +56,7 @@ describe('tracking API: who may do what', () => {
     'reception-lead': ['owner', 'admin', 'reception'],
     arrive: ['owner', 'admin', 'reception'],
     'walk-in': ['owner', 'admin', 'reception'],
+    'set-source': ['owner', 'admin', 'agent', 'caller', 'reception'],
     dashboard: ['owner', 'admin', 'viewer'],
     audit: ['owner', 'admin'],
     report: ['owner', 'admin'],

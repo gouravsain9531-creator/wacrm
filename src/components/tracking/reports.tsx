@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { sourceLabel, withEverySource } from "@/lib/tracking/constants";
 import type { FirstCall, Report, ReportGroup } from "@/lib/tracking/types";
 import { ErrorNote, Loading, Panel, Select, TestBadge, when } from "./ui";
 import { useTracking } from "./use-tracking";
@@ -47,9 +48,16 @@ export function Reports() {
 
 function ReportBody({ report }: { report: Report }) {
   const { response } = report;
+  const sources = withEverySource<ReportGroup>(
+    report.groups.filter((g) => g.kind === "source"),
+    (g) => g.name,
+    (name) => ({
+      kind: "source", name, leads: 0, contacted: 0, qualified: 0, booked: 0, visited: 0, treatment: 0, junk: 0,
+    }),
+  ).map((g) => ({ ...g, name: sourceLabel(g.name) }));
   return (
     <>
-      <GroupTable title="By source" groups={report.groups.filter((g) => g.kind === "source")} />
+      <GroupTable title="By source" groups={sources} />
       <GroupTable title="By campaign" groups={report.groups.filter((g) => g.kind === "campaign")} />
       <GroupTable title="By department" groups={report.groups.filter((g) => g.kind === "department")} />
 
@@ -185,7 +193,7 @@ function CallList({ title, empty, rows }: { title: string; empty: string; rows: 
               <span className="flex items-center gap-2">
                 <span className="font-medium">{r.lead_code}</span>
                 {r.is_test ? <TestBadge /> : null}
-                <span className="text-muted-foreground">{r.source}</span>
+                <span className="text-muted-foreground">{sourceLabel(r.source)}</span>
               </span>
               <span className="text-muted-foreground">
                 In {when(r.created_at)} ·{" "}

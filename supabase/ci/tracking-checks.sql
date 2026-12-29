@@ -189,11 +189,13 @@ BEGIN
   PERFORM pg_temp.must_be('arrival saved', (tracking_mark_arrived(srk::uuid, 'WhatsApp', 'u-1', 'Orthopedics', 'Dr Test')->>'saved')::boolean);
   PERFORM pg_temp.must_fail('arrival twice', format('SELECT tracking_mark_arrived(%L, ''WhatsApp'', ''u-1'')', srk), '%already%');
 
-  r := tracking_walk_in('TEST Two', '9000000002', 'U-1');
+  PERFORM pg_temp.must_fail('walk-in without source', $q$SELECT tracking_walk_in('TEST Two', '9000000002', 'U-1')$q$, '%source%');
+  PERFORM pg_temp.must_fail('walk-in with an old source', $q$SELECT tracking_walk_in('TEST Two', '9000000002', 'U-1', 'Reception-Digital')$q$, '%source%');
+  r := tracking_walk_in('TEST Two', '9000000002', 'U-1', 'Walk-in');
   PERFORM pg_temp.must_be('duplicate UHID warns and does not save', NOT (r->>'saved')::boolean AND r ? 'duplicate_uhid');
-  r := tracking_walk_in('TEST Two', '9000000002', 'U-1', p_confirm_duplicate => TRUE);
+  r := tracking_walk_in('TEST Two', '9000000002', 'U-1', 'Instagram', p_confirm_duplicate => TRUE);
   PERFORM pg_temp.must_be('confirmed duplicate saves', (r->>'saved')::boolean);
-  r := tracking_walk_in('TEST Three', '+91 90000 00001', 'U-3');
+  r := tracking_walk_in('TEST Three', '+91 90000 00001', 'U-3', 'Walk-in');
   PERFORM pg_temp.must_be('walk-in with a known mobile points to the open lead', r->'existing_lead'->>'id' = srk);
 END;
 $$;

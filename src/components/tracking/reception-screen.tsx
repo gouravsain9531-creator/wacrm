@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tracking } from "@/lib/tracking/client";
-import { DEPARTMENTS, isCallStage, SOURCES } from "@/lib/tracking/constants";
+import { DEPARTMENTS, isCallStage, sourceChoices, sourceLabel, SOURCES } from "@/lib/tracking/constants";
 import type { ArrivalResult, ReceptionLead, ReceptionResult } from "@/lib/tracking/types";
+import { LeadSource } from "./lead-source";
 import {
   ErrorNote, errorText, Field, Panel, Select, StageBadge, SuggestInput, TestBadge, TextInput, when,
 } from "./ui";
@@ -166,6 +167,7 @@ function LeadCard({
   onSaved: (code: string) => void;
   onNewVisit: (start: WalkInStart) => void;
 }) {
+  const [source, setSource] = useState(lead.source);
   const waiting = isCallStage(lead.stage);
   const closed = ["Completed", "Lost", "Disqualified"].includes(lead.stage);
 
@@ -185,10 +187,13 @@ function LeadCard({
         {lead.scheduled_at ? (
           <p className="mt-1 text-sm">Appointment {when(lead.scheduled_at)}</p>
         ) : null}
+        <div className="mt-3">
+          <LeadSource leadId={lead.id} source={source} onSaved={setSource} />
+        </div>
       </div>
 
       {waiting ? (
-        <ArrivalForm lead={lead} onSaved={onSaved} />
+        <ArrivalForm lead={{ ...lead, source }} onSaved={onSaved} />
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           <p>
@@ -217,7 +222,9 @@ function LeadCard({
 }
 
 function ArrivalForm({ lead, onSaved }: { lead: ReceptionLead; onSaved: (code: string) => void }) {
-  const [source, setSource] = useState(lead.source);
+  // Follows a corrected source until reception picks an answer here.
+  const [answer, setAnswer] = useState<string | null>(null);
+  const source = answer ?? lead.source;
   const visit = useVisitFields(lead);
   const { submit, saving, error, duplicate } = useArrival(onSaved);
 
@@ -231,9 +238,11 @@ function ArrivalForm({ lead, onSaved }: { lead: ReceptionLead; onSaved: (code: s
       }}
     >
       <Field label="How did the patient hear about us?" required>
-        <Select value={source} onChange={(e) => setSource(e.target.value)} required>
-          {SOURCES.map((s) => (
-            <option key={s}>{s}</option>
+        <Select value={source} onChange={(e) => setAnswer(e.target.value)} required>
+          {sourceChoices(lead.source).map((s) => (
+            <option key={s} value={s}>
+              {sourceLabel(s)}
+            </option>
           ))}
         </Select>
       </Field>
@@ -256,6 +265,7 @@ function WalkInForm({
   onSaved: (code: string) => void;
   onOpenLead: (id: string) => void;
 }) {
+  const [source, setSource] = useState("");
   const [name, setName] = useState(start.name);
   const [mobile, setMobile] = useState(start.mobile);
   const [attendant, setAttendant] = useState("");
@@ -270,13 +280,13 @@ function WalkInForm({
         onChange={duplicate.clear}
         onSubmit={(e) => {
           e.preventDefault();
-          void submit("walk-in", { name, mobile, attendant_mobile: attendant, age, ...visit.values });
+          void submit("walk-in", { name, mobile, source, attendant_mobile: attendant, age, ...visit.values });
         }}
       >
         <div>
           <h2 className="text-lg font-semibold">New patient at reception</h2>
           <p className="text-sm text-muted-foreground">
-            Source is saved as Reception-Digital. The lead code is made for you.
+            Ask how the patient heard about the hospital. The lead code is made for you.
           </p>
         </div>
         <Field label="Patient name" required>
@@ -296,6 +306,16 @@ function WalkInForm({
             <TextInput type="tel" value={attendant} onChange={(e) => setAttendant(e.target.value)} maxLength={20} />
           </Field>
         </div>
+        <Field label="Source: where did the patient come from?" required>
+          <Select value={source} onChange={(e) => setSource(e.target.value)} required>
+            <option value="" disabled>
+              Choose the source
+            </option>
+            {SOURCES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </Select>
+        </Field>
         <Field label="Age">
           <TextInput
             type="number"

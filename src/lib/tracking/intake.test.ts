@@ -41,6 +41,7 @@ import { POST as saveSetup } from '@/app/api/tracking/save-setup/route'
 import { POST as testMeta } from '@/app/api/tracking/test-meta/route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
+import { SHARED_LINKS, SOURCES, sourceChoices, sourceLabel, withEverySource } from './constants'
 import { detectSource, hashIntakeKey, newIntakeKey, readIntake } from './intake'
 
 const KEY = newIntakeKey()
@@ -73,16 +74,43 @@ beforeEach(() => {
 
 describe('source from the link', () => {
   it.each([
-    ['Google', { gclid: 'x' }],
-    ['Google', { utm_source: 'gbp' }],
-    ['Google', { utm_source: 'Google', utm_medium: 'cpc' }],
+    ['Google Ads', { gclid: 'x' }],
+    ['Google Ads', { utm_source: 'google', gclid: 'x' }],
+    ['Google Ads', { utm_source: 'Google', utm_medium: 'cpc' }],
+    ['Google Ads', { utm_source: 'google-ads' }],
+    ['GBP', { utm_source: 'gbp' }],
+    ['GBP', { utm_source: 'google-business' }],
+    ['GBP', { utm_source: 'Google Business Profile', utm_medium: 'organic' }],
+    ['Website', { utm_source: 'google', utm_medium: 'organic' }],
     ['Meta Ad', { utm_source: 'fb', utm_medium: 'paid' }],
     ['Meta Ad', { utm_source: 'instagram', utm_medium: 'cpc' }],
     ['Instagram', { utm_source: 'ig', utm_medium: 'social' }],
-    ['Website', { utm_source: 'facebook', utm_medium: 'social' }],
+    ['Instagram', { utm_source: 'instagram' }],
+    ['Facebook', { utm_source: 'facebook', utm_medium: 'social' }],
+    ['Facebook', { utm_source: 'FB' }],
     ['Website', { utm_source: 'newsletter' }],
     ['Website', {}],
   ])('%s from %j', (source, marks) => expect(detectSource(marks)).toBe(source))
+
+  it.each(SHARED_LINKS.map((l) => [l.name, l] as const))('reads the shared link back: %s', (_, link) => {
+    const landing_page = `https://hospital.test/enquiry?${link.marks}&fbclid=AbC`
+    const read = readIntake({ ...FORM, landing_page }, null)
+    expect(read).toMatchObject({ ok: true, lead: { source: link.source, fbclid: 'AbC' } })
+  })
+})
+
+describe('source lists', () => {
+  it('names old sources apart and offers them only where they are', () => {
+    expect(sourceLabel('Google')).toBe('Google (old)')
+    expect(sourceLabel('GBP')).toBe('GBP')
+    expect(sourceChoices('GBP')).toEqual([...SOURCES])
+    expect(sourceChoices('Google')).toEqual(['Google', ...SOURCES])
+  })
+  it('has a row for every source, those with leads first', () => {
+    const rows = withEverySource([{ s: 'Google', n: 2 }, { s: 'GBP', n: 1 }], (r) => r.s, (s) => ({ s, n: 0 }))
+    expect(rows.slice(0, 4).map((r) => r.s)).toEqual(['Google', 'GBP', 'Instagram', 'Facebook'])
+    expect(rows).toHaveLength(SOURCES.length + 1)
+  })
 })
 
 describe('website form', () => {

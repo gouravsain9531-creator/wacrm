@@ -39,11 +39,36 @@ $answer = json_decode(file_get_contents('https://YOUR-CRM/api/intake/website', f
 if (!empty($answer['whatsapp_url'])) header('Location: ' . $answer['whatsapp_url']);
 ```
 
-Source by link: `gclid` or `utm_source=google|gbp` is Google; Facebook or
-Instagram with a paid `utm_medium` is Meta Ad; Instagram without one is
-Instagram; everything else is Website. Use
-`utm_source=gbp` on the Google profile and `utm_source=ig&utm_medium=social`
-in the Instagram bio.
+## Source of a lead
+
+Instagram, Facebook, Meta Ad, Website, GBP (Google Business Profile), Google
+Ads, WhatsApp, Walk-in, Referral, Call, Other. The website form reads it from
+the link, first match wins:
+
+| Marks on the link | Source |
+| --- | --- |
+| any `gclid`; `utm_source=google` with a paid `utm_medium` | Google Ads |
+| `utm_source=gbp`, `gmb`, `google-business`, `google-maps` | GBP |
+| `utm_source=ig`, `instagram`, `fb`, `facebook`, `meta` with a paid `utm_medium` | Meta Ad |
+| `utm_source=ig`, `instagram` | Instagram |
+| `utm_source=fb`, `facebook` | Facebook |
+| anything else, or nothing | Website |
+
+Paid is `cpc`, `ppc`, `paid`, `paid_social`, `paid_search` or `ads`.
+
+**Links to share** in Setup makes the links for the Instagram bio, the Facebook
+Page, the Google profile (website and appointment) and the website, once the
+page with the form is saved. Buttons inside the website stay plain: a marked
+one would replace the source the visitor arrived with. Each place also has a
+direct WhatsApp link, whose code is in the message text; without that text the
+lead is saved as WhatsApp.
+
+Owner, admin, caller and reception can correct a source. The activity log keeps
+who, when, the old and the new one. Click IDs and link marks never change, and
+neither does what Meta is told. Reception must choose a source for a walk-in.
+
+Leads from before this list may show **Google (old)** or **Reception (old)**.
+They are not renamed, because nothing says which of the new names is right.
 
 ## Meta lead forms
 

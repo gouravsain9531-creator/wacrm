@@ -13,7 +13,7 @@ export interface TrackingAction {
 }
 
 export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
-  queue: { area: 'calls', rpc: 'tracking_queue', fields: { tab: 'text' } },
+  queue: { area: 'calls', rpc: 'tracking_queue', fields: { tab: 'text', source: 'text' } },
   'open-lead': { area: 'calls', rpc: 'tracking_open_lead', fields: { lead_id: 'uuid' } },
   'save-call': {
     area: 'calls',
@@ -31,6 +31,11 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
     changes: true,
     fields: { lead_id: 'uuid', stage: 'text', reason: 'text' },
   },
+  'set-source': {
+    area: 'leadSource',
+    rpc: 'tracking_set_source',
+    fields: { lead_id: 'uuid', source: 'text' },
+  },
   'reception-search': { area: 'reception', rpc: 'tracking_reception_search', fields: { query: 'text' } },
   'reception-lead': { area: 'reception', rpc: 'tracking_reception_lead', fields: { lead_id: 'uuid' } },
   arrive: {
@@ -47,7 +52,7 @@ export const TRACKING_ACTIONS: Record<string, TrackingAction> = {
     rpc: 'tracking_walk_in',
     changes: true,
     fields: {
-      name: 'text', mobile: 'text', uhid: 'text', attendant_mobile: 'text', age: 'int',
+      name: 'text', mobile: 'text', uhid: 'text', source: 'text', attendant_mobile: 'text', age: 'int',
       department: 'text', doctor: 'text', confirm_duplicate: 'bool',
     },
   },

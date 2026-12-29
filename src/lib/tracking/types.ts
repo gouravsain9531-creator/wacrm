@@ -215,6 +215,7 @@ export interface Setup {
   tested_at: string | null
   page_id: string | null
   whatsapp_number: string | null
+  form_url: string | null
   has_access_token: boolean
   has_page_token: boolean
   has_leadgen_verify_token: boolean

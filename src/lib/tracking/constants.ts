@@ -1,10 +1,31 @@
-// The database checks the same lists (migration 077). They live here only
-// so the screens can offer the right choices.
+// The database checks the same lists (migrations 077 and 083). They live here
+// only so the screens can offer the right choices.
 
 export const SOURCES = [
-  'Meta Ad', 'WhatsApp', 'Instagram', 'Website', 'Google', 'Call',
-  'Walk-in', 'Reception-Digital', 'Referral', 'Other',
+  'Instagram', 'Facebook', 'Meta Ad', 'Website', 'GBP', 'Google Ads', 'WhatsApp',
+  'Walk-in', 'Referral', 'Call', 'Other',
 ] as const
+
+/**
+ * Names only older leads have. "Google" mixed the profile, ads and search,
+ * and "Reception-Digital" was saved without asking the patient. Nobody can
+ * tell afterwards which it was, so they stay apart and can be corrected.
+ */
+const OLD_SOURCES: Record<string, string> = {
+  Google: 'Google (old)',
+  'Reception-Digital': 'Reception (old)',
+}
+export const sourceLabel = (source: string) => OLD_SOURCES[source] ?? source
+
+/** The choices for a lead that may still have an old name. */
+export const sourceChoices = (current: string): string[] =>
+  current in OLD_SOURCES ? [current, ...SOURCES] : [...SOURCES]
+
+/** Adds a row for every source without leads, in the usual order. */
+export function withEverySource<T>(rows: T[], name: (row: T) => string, none: (source: string) => T): T[] {
+  const known = new Set(rows.map(name))
+  return [...rows, ...SOURCES.filter((s) => !known.has(s)).map(none)]
+}
 
 export const OUTCOMES = [
   'Connected', 'No Answer', 'Busy', 'Switched Off', 'Wrong Number', 'Call Back Later',
@@ -82,5 +103,14 @@ export const META_EVENTS: Record<string, string> = {
 
 /** Sources a shared link can stand for. */
 export const LINK_SOURCES = [
-  'Instagram', 'Google', 'Website', 'Meta Ad', 'Referral', 'WhatsApp', 'Other',
+  'Instagram', 'Facebook', 'GBP', 'Google Ads', 'Website', 'Meta Ad', 'Referral', 'WhatsApp', 'Other',
+] as const
+
+/** The links every hospital shares. `detectSource` reads the marks back. */
+export const SHARED_LINKS = [
+  { name: 'Instagram bio', source: 'Instagram', marks: 'utm_source=instagram&utm_medium=social&utm_content=bio' },
+  { name: 'Facebook Page', source: 'Facebook', marks: 'utm_source=facebook&utm_medium=social&utm_content=page' },
+  { name: 'Google profile: website', source: 'GBP', marks: 'utm_source=gbp&utm_medium=organic&utm_content=website' },
+  { name: 'Google profile: appointment', source: 'GBP', marks: 'utm_source=gbp&utm_medium=organic&utm_content=appointment' },
+  { name: 'Website', source: 'Website', marks: 'utm_source=website&utm_medium=link' },
 ] as const

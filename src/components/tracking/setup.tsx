@@ -5,7 +5,7 @@ import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { tracking } from "@/lib/tracking/client";
-import { LINK_SOURCES } from "@/lib/tracking/constants";
+import { LINK_SOURCES, SHARED_LINKS, sourceLabel } from "@/lib/tracking/constants";
 import type { Setup as SetupData } from "@/lib/tracking/types";
 import { FacebookPage } from "./facebook-page";
 import { ErrorNote, errorText, Field, Loading, Panel, Select, TextInput, when } from "./ui";
@@ -25,6 +25,7 @@ export function Setup() {
       <MetaPanel setup={data} reload={reload} />
       <FormsPanel setup={data} reload={reload} />
       <WebsitePanel setup={data} reload={reload} />
+      <SharePanel setup={data} reload={reload} />
       <LinksPanel setup={data} reload={reload} />
       <HoursPanel setup={data} reload={reload} />
     </div>
@@ -204,6 +205,15 @@ function WebsitePanel({ setup, reload }: PanelProps) {
             placeholder="91XXXXXXXXXX"
           />
         </Field>
+        <Field label="Page with the enquiry form">
+          <TextInput
+            name="form_url"
+            type="url"
+            defaultValue={setup.form_url ?? ""}
+            placeholder="https://hospital.com/enquiry"
+            maxLength={300}
+          />
+        </Field>
       </SetupForm>
       <div className="mt-4 border-t border-border pt-4 text-sm">
         <p>The website&apos;s server sends each form to this address</p>
@@ -213,6 +223,75 @@ function WebsitePanel({ setup, reload }: PanelProps) {
           The key belongs on the website&apos;s server, never inside the web page.
         </p>
       </div>
+    </Panel>
+  );
+}
+
+/** The usual places a hospital shares, each with its own ready link. */
+function SharePanel({ setup, reload }: PanelProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const makeWhatsApp = async (link: (typeof SHARED_LINKS)[number]) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await tracking("add-link", { label: link.name, source: link.source });
+      reload();
+    } catch (err) {
+      setError(errorText(err));
+    }
+    setBusy(false);
+  };
+  return (
+    <Panel>
+      <h3 className="font-semibold">Links to share</h3>
+      <p className="text-sm text-muted-foreground">
+        Use each link only in its own place. The patient fills in the form, then WhatsApp opens with the
+        lead code, and the source is saved by itself.
+      </p>
+      {setup.form_url ? null : (
+        <p className="mt-3 text-sm font-medium">
+          Save the page with the enquiry form above to get these links.
+        </p>
+      )}
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+      <ul className="mt-3 border-t border-border">
+        {SHARED_LINKS.map((link) => {
+          const direct = setup.links.find((l) => l.label === link.name && l.source === link.source);
+          return (
+            <li key={link.name} className="border-b border-border py-3 text-sm last:border-0">
+              <span className="font-medium">{link.name}</span>{" "}
+              <span className="text-muted-foreground">Saved as {link.source}</span>
+              {setup.form_url ? <CopyLine text={`${setup.form_url}?${link.marks}`} /> : null}
+              {link.source === "Website" ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  For SMS, email or print. Inside the website use the plain address: this link would replace
+                  the source of a visitor who came from Instagram or Google.
+                </p>
+              ) : null}
+              {direct ? (
+                <div className="mt-2">
+                  <p className="text-xs text-muted-foreground">Straight to WhatsApp, without the form</p>
+                  <WhatsAppLine number={setup.whatsapp_number} code={direct.code} />
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="mt-2 h-10"
+                  disabled={busy}
+                  onClick={() => void makeWhatsApp(link)}
+                >
+                  Make a direct WhatsApp link
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">
+        With a direct WhatsApp link the source sits in the message text. A patient who deletes that text
+        is saved as WhatsApp.
+      </p>
     </Panel>
   );
 }
@@ -234,17 +313,21 @@ function LinksPanel({ setup, reload }: PanelProps) {
     }
     setBusy(false);
   };
+  // Those of "Links to share" are shown there.
+  const links = setup.links.filter(
+    (l) => !SHARED_LINKS.some((s) => s.name === l.label && s.source === l.source),
+  );
   return (
     <Panel>
-      <h3 className="font-semibold">WhatsApp links that know their source</h3>
+      <h3 className="font-semibold">More WhatsApp links</h3>
       <p className="text-sm text-muted-foreground">
-        Make one for each place you share: Instagram bio, Google profile, a poster. The code in the
-        message tells where the patient came from.
+        For a poster, a doctor who refers patients, or one campaign. The code in the message tells where
+        the patient came from.
       </p>
       <form onSubmit={add} className="mt-3 flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Name" required>
-            <TextInput name="label" required maxLength={80} placeholder="Instagram bio" />
+            <TextInput name="label" required maxLength={80} placeholder="Poster at the gate" />
           </Field>
           <Field label="Source" required>
             <Select name="source" required>
@@ -262,26 +345,20 @@ function LinksPanel({ setup, reload }: PanelProps) {
           Make link
         </Button>
       </form>
-      {setup.links.length ? (
+      {links.length ? (
         <ul className="mt-4 border-t border-border">
-          {setup.links.map((l) => (
+          {links.map((l) => (
             <li key={l.code} className="border-b border-border py-3 text-sm last:border-0">
               <span className="font-medium">{l.label}</span>{" "}
               <span className="text-muted-foreground">
-                {[l.source, l.campaign].filter(Boolean).join(" · ")}
+                {[sourceLabel(l.source), l.campaign].filter(Boolean).join(" · ")}
               </span>
-              <CopyLine
-                text={
-                  setup.whatsapp_number
-                    ? `https://wa.me/${setup.whatsapp_number}?text=${encodeURIComponent(`Hello! Ref: ${l.code}`)}`
-                    : `Hello! Ref: ${l.code}`
-                }
-              />
+              <WhatsAppLine number={setup.whatsapp_number} code={l.code} />
             </li>
           ))}
         </ul>
       ) : null}
-      {setup.links.length && !setup.whatsapp_number ? (
+      {links.length && !setup.whatsapp_number ? (
         <p className="mt-2 text-sm text-muted-foreground">
           Save the hospital WhatsApp number above to get full links.
         </p>
@@ -365,6 +442,11 @@ function NewSecret({
       {error ? <ErrorNote>{error}</ErrorNote> : null}
     </div>
   );
+}
+
+function WhatsAppLine({ number, code }: { number: string | null; code: string }) {
+  const text = `Hello! Ref: ${code}`;
+  return <CopyLine text={number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : text} />;
 }
 
 function CopyLine({ text }: { text: string }) {

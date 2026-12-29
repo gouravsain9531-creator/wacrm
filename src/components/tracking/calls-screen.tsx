@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { canUseTracking } from "@/lib/auth/roles";
 import { tracking } from "@/lib/tracking/client";
+import { SOURCES, sourceLabel } from "@/lib/tracking/constants";
 import type { Queue, QueueRow, QueueTab } from "@/lib/tracking/types";
 import { cn } from "@/lib/utils";
 import { LeadPanel } from "./lead-panel";
-import { Chip, ErrorNote, errorText, Loading, StageBadge, TestBadge, when } from "./ui";
+import { SourceChip } from "./lead-source";
+import { Chip, ErrorNote, errorText, Loading, Select, StageBadge, TestBadge, when } from "./ui";
 
 const REFRESH_MS = 30_000;
 
@@ -62,15 +64,16 @@ function QueueList({
   senior: boolean;
   onOpen: (id: string) => void;
 }) {
-  const [loaded, setLoaded] = useState<{ tab: QueueTab; queue: Queue; at: number } | null>(null);
+  const [loaded, setLoaded] = useState<{ tab: QueueTab; source: string; queue: Queue; at: number } | null>(null);
+  const [source, setSource] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async (which: QueueTab, isCurrent: () => boolean) => {
+  const load = useCallback(async (which: QueueTab, from: string, isCurrent: () => boolean) => {
     try {
-      const queue = await tracking<Queue>("queue", { tab: which });
+      const queue = await tracking<Queue>("queue", { tab: which, source: from });
       if (!isCurrent()) return;
-      setLoaded({ tab: which, queue, at: Date.now() });
+      setLoaded({ tab: which, source: from, queue, at: Date.now() });
       setError(null);
     } catch (err) {
       if (isCurrent()) setError(errorText(err));
@@ -79,7 +82,7 @@ function QueueList({
 
   useEffect(() => {
     let current = true;
-    const run = () => void load(tab, () => current);
+    const run = () => void load(tab, source, () => current);
     run();
     const timer = setInterval(() => {
       if (!document.hidden) run();
@@ -88,16 +91,16 @@ function QueueList({
       current = false;
       clearInterval(timer);
     };
-  }, [tab, load]);
+  }, [tab, source, load]);
 
   const refresh = async () => {
     setRefreshing(true);
-    await load(tab, () => true);
+    await load(tab, source, () => true);
     setRefreshing(false);
   };
 
   const counts = loaded?.queue.counts;
-  const rows = loaded?.tab === tab ? loaded.queue.rows : null;
+  const rows = loaded?.tab === tab && loaded.source === source ? loaded.queue.rows : null;
   const tabs = TABS.filter((t) => t.id !== "visited" || senior);
 
   return (
@@ -132,6 +135,20 @@ function QueueList({
         ))}
       </div>
 
+      <Select
+        aria-label="Source"
+        className="sm:w-56 sm:self-start"
+        value={source}
+        onChange={(e) => setSource(e.target.value)}
+      >
+        <option value="">All sources</option>
+        {[...SOURCES, "Google", "Reception-Digital"].map((s) => (
+          <option key={s} value={s}>
+            {sourceLabel(s)}
+          </option>
+        ))}
+      </Select>
+
       {counts?.late_new ? (
         <ErrorNote>
           {counts.late_new === 1
@@ -150,7 +167,7 @@ function QueueList({
           ))}
           {rows.length === 0 ? (
             <li className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
-              {TABS.find((t) => t.id === tab)!.empty}
+              {source ? `Nobody from ${sourceLabel(source)} in this list.` : TABS.find((t) => t.id === tab)!.empty}
             </li>
           ) : null}
         </ul>
@@ -196,6 +213,7 @@ function QueueItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">{row.patient_name ?? "Name not known"}</span>
+          <SourceChip source={row.source} />
           {row.is_test ? <TestBadge /> : null}
           {tab === "new" ? null : <StageBadge stage={row.stage} />}
           {row.tags.map((tag) => (
@@ -205,7 +223,7 @@ function QueueItem({
           ))}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {[row.lead_code, row.mobile_masked, row.source, row.department]
+          {[row.lead_code, row.mobile_masked, row.department]
             .filter(Boolean)
             .join(" · ")}
         </p>
