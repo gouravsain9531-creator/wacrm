@@ -24,7 +24,7 @@ export interface DueEvent {
   lead_created_at: string
 }
 
-/** WhatsApp ads: Meta lists its own names for these two. */
+/** WhatsApp ads: the only outcomes Meta lists a name for. The others stay here (migration 084). */
 const WHATSAPP_NAMES: Record<string, string> = {
   LeadReceived: 'LeadSubmitted',
   Qualified: 'QualifiedLead',
@@ -55,10 +55,12 @@ export function buildEvent(e: DueEvent): Record<string, unknown> {
     }
   }
   if (e.channel === 'whatsapp') {
+    const name = WHATSAPP_NAMES[e.event_name]
+    if (!name) throw new UnsendableError('Meta has no such event for WhatsApp ads')
     if (!e.waba_id) throw new UnsendableError('The WhatsApp account ID is missing in WhatsApp settings')
     return {
       ...event,
-      event_name: WHATSAPP_NAMES[e.event_name] ?? e.event_name,
+      event_name: name,
       action_source: 'business_messaging',
       messaging_channel: 'whatsapp',
       user_data: { whatsapp_business_account_id: e.waba_id, ctwa_clid: e.ctwa_clid },

@@ -95,7 +95,7 @@ A Page token can also be entered by hand. The campaign name on a lead needs
 - **Matched by:** lead ID (forms), `ctwa_clid` (WhatsApp ads), `fbclid` with a hashed phone (website). Without one the lead is "internal only".
 - **Never sent:** problem, department, place, name, page path, raw phone.
 - **Test mode** sends TEST leads only, with the test event code. **Live** sends real leads only and opens after Meta has accepted a test event. Meta counts test events too.
-- **WhatsApp names:** Lead received goes as `LeadSubmitted`, Qualified as `QualifiedLead`. Meta's documentation does not list the other names for WhatsApp events; a refusal shows up as failed.
+- **WhatsApp ads:** only two outcomes go to Meta: Lead received as `LeadSubmitted` and Qualified as `QualifiedLead`. Meta's list for messaging has no name for the others, so they stay in the CRM as "not sent" (migration 084).
 - **Retry:** 8 tries over about two days, then "failed" with the reason. A WhatsApp event that Meta never answered is not repeated, because Meta does not remove doubles there.
 - **Too late:** Meta refuses events older than 7 days.
 

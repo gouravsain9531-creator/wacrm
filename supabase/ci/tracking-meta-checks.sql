@@ -57,16 +57,16 @@ WHERE p.email = v.role || '@meta.test';
 INSERT INTO whatsapp_config (user_id, account_id, phone_number_id, waba_id, access_token)
 SELECT '00000000-0000-4000-8000-0000000000a0', account_id, 'pn', '555000111', 'enc' FROM hospitals;
 INSERT INTO contacts (id, user_id, account_id, phone, name)
-SELECT ('30000000-0000-4000-8000-00000000000' || n)::uuid, '00000000-0000-4000-8000-0000000000a0',
-       account_id, '91900000000' || n, 'TEST' FROM hospitals, generate_series(1, 6) n;
+SELECT ('30000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, '00000000-0000-4000-8000-0000000000a0',
+       account_id, '9190000000' || lpad(n::text, 2, '0'), 'TEST' FROM hospitals, generate_series(1, 17) n;
 INSERT INTO conversations (id, user_id, account_id, contact_id)
-SELECT ('40000000-0000-4000-8000-00000000000' || right(id::text, 1))::uuid, user_id, account_id, id FROM contacts;
+SELECT ('40000000-0000-4000-8000-0000000000' || right(id::text, 2))::uuid, user_id, account_id, id FROM contacts;
 CREATE FUNCTION pg_temp.message(p_n INTEGER, p_text TEXT, p_referral JSONB DEFAULT NULL) RETURNS leads
 LANGUAGE plpgsql AS $$
 DECLARE v JSONB; v_lead public.leads;
 BEGIN
   v := public.tracking_inbound_lead((SELECT account_id FROM public.hospitals),
-    ('30000000-0000-4000-8000-00000000000' || p_n)::uuid, ('40000000-0000-4000-8000-00000000000' || p_n)::uuid,
+    ('30000000-0000-4000-8000-0000000000' || lpad(p_n::text, 2, '0'))::uuid, ('40000000-0000-4000-8000-0000000000' || lpad(p_n::text, 2, '0'))::uuid,
     p_referral, p_text);
   SELECT * INTO v_lead FROM public.leads WHERE id = (v->>'lead_id')::uuid;
   RETURN v_lead;
@@ -359,6 +359,12 @@ DO $$
 DECLARE v JSONB; v2 JSONB; e JSONB; v_id UUID; v_wa UUID; v_n INTEGER;
 BEGIN
   SELECT count(*) INTO v_n FROM meta_events WHERE status = 'pending';
+  -- Sending Off hands out nothing and leaves everything as it was.
+  UPDATE hospital_meta SET mode = 'off';
+  PERFORM pg_temp.must_be('Sending Off hands out nothing', jsonb_array_length(meta_claim_events(100)) = 0);
+  PERFORM pg_temp.must_be('Sending Off changes nothing', v_n = (SELECT count(*) FROM meta_events
+    WHERE status = 'pending' AND attempts = 0));
+  UPDATE hospital_meta SET mode = 'test';
   v := meta_claim_events(100);
   v2 := meta_claim_events(100);
   PERFORM pg_temp.must_be('all due events handed out', jsonb_array_length(v) = v_n AND v_n > 10);
@@ -452,6 +458,41 @@ BEGIN
     AND (v->'daily'->0->>'arrived')::int = 2 AND (v->'daily'->0->>'mismatch')::int = 0
     AND (v->'daily'->0->>'unknown')::int = 2);
   PERFORM pg_temp.act_as('');
+END;
+$$;
+
+-- ------------------------------------------------------------
+-- WhatsApp ads: only the two names Meta lists are ever queued
+-- ------------------------------------------------------------
+DO $$
+DECLARE l leads; v_reason TEXT; v_event TEXT; v_n INTEGER := 10;
+BEGIN
+  l := pg_temp.message(10, 'Hi', '{"source_type":"ad","source_id":"12010","ctwa_clid":"clid-10"}');
+  PERFORM pg_temp.act_as('a1');
+  EXECUTE pg_temp.call(l.id, 'Connected', 'Contacted');
+  EXECUTE pg_temp.call(l.id, 'Connected', 'Appointment Booked');
+  PERFORM pg_temp.act_as('a2');
+  PERFORM tracking_mark_arrived(l.id, 'Meta Ad', 'U-10');
+  PERFORM pg_temp.act_as('a0');
+  PERFORM tracking_set_stage(l.id, 'Treatment Started');
+  PERFORM pg_temp.must_be('WhatsApp funnel: two events wait, the rest stay here', pg_temp.events(l.id) =
+    'AppointmentBooked:skipped,Contacted:skipped,LeadReceived:pending,Qualified:pending,TreatmentStarted:skipped,Visited:skipped');
+  FOR v_reason, v_event IN SELECT * FROM (VALUES
+    ('Junk or spam', 'JunkLead'), ('Wrong number', 'WrongNumber'), ('Duplicate lead', 'DuplicateLead'),
+    ('Not interested', 'NotInterested'), ('Already treated elsewhere', 'AlreadyTreatedElsewhere'),
+    ('Service not available', 'ServiceNotAvailable'), ('Too far', 'OutOfServiceArea')) x(r, e) LOOP
+    v_n := v_n + 1;
+    PERFORM pg_temp.act_as('');
+    l := pg_temp.message(v_n, 'Hi', format('{"source_type":"ad","source_id":"1","ctwa_clid":"clid-%s"}', v_n)::jsonb);
+    PERFORM pg_temp.act_as('a1');
+    EXECUTE pg_temp.call(l.id, 'Connected', 'Lost', v_reason);
+    PERFORM pg_temp.must_be('WhatsApp closed: ' || v_reason, (SELECT count(*) = 1 AND bool_and(status = 'skipped'
+      AND last_error LIKE 'Meta has no such event%') FROM meta_events WHERE lead_id = l.id AND event_name = v_event));
+  END LOOP;
+  PERFORM pg_temp.act_as('');
+  PERFORM pg_temp.must_be('the WhatsApp queue holds allowed names only',
+    (SELECT array_agg(DISTINCT event_name ORDER BY event_name) = ARRAY['LeadReceived', 'Qualified']
+     FROM meta_events WHERE channel = 'whatsapp'));
 END;
 $$;
 

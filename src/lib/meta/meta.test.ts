@@ -103,8 +103,21 @@ describe('what Meta is told', () => {
       messaging_channel: 'whatsapp',
       user_data: { whatsapp_business_account_id: '555', ctwa_clid: 'ClId' },
     })
-    expect(buildEvent(due({ ...whatsapp, event_name: 'JunkLead' })).event_name).toBe('JunkLead')
+    expect(buildEvent(due({ ...whatsapp, event_name: 'LeadReceived' })).event_name).toBe('LeadSubmitted')
     expect(() => buildEvent(due({ ...whatsapp, waba_id: null }))).toThrow(UnsendableError)
+  })
+
+  it.each([
+    'Contacted', 'AppointmentBooked', 'Visited', 'TreatmentStarted', 'JunkLead', 'WrongNumber', 'DuplicateLead',
+    'NotInterested', 'AlreadyTreatedElsewhere', 'ServiceNotAvailable', 'OutOfServiceArea', 'Unreachable',
+  ])('%s: refused for a WhatsApp ad, unchanged for form and website', async (event_name) => {
+    expect(() => buildEvent(due({ ...whatsapp, event_name }))).toThrow('no such event')
+    expect(buildEvent(due({ event_name })).event_name).toBe(event_name)
+    expect(buildEvent(due({ ...website, event_name })).event_name).toBe(event_name)
+
+    h.rpc.mockResolvedValueOnce({ data: [due({ ...whatsapp, event_name })], error: null })
+    expect(await sendDueEvents()).toEqual({ sent: 0, failed: 1 })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('website: click ID and hashed phone, never the page that was read', () => {
