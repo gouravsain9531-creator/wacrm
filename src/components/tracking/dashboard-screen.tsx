@@ -9,6 +9,7 @@ import { canUseTracking, type AccountRole } from "@/lib/auth/roles";
 import { downloadExport, switchHospital, tracking } from "@/lib/tracking/client";
 import type { AuditRow, Counts, Dashboard } from "@/lib/tracking/types";
 import { cn } from "@/lib/utils";
+import { facebookResult } from "./facebook-page";
 import { MetaSync } from "./meta-sync";
 import { Reports } from "./reports";
 import { Setup } from "./setup";
@@ -41,7 +42,10 @@ function HospitalDashboard({ role }: { role: AccountRole }) {
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() =>
+    // Back from Facebook: go on where the owner left.
+    facebookResult() && canUseTracking(role, "setup") ? "setup" : "overview",
+  );
   const tabs = TABS.filter((t) => canUseTracking(role, t.area));
   const seesAudit = canUseTracking(role, "audit");
 

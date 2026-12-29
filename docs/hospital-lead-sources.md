@@ -47,10 +47,23 @@ in the Instagram bio.
 
 ## Meta lead forms
 
-Point the Page webhook (field `leadgen`) to `/api/meta/leadgen` and use the
-verify token from Setup. The Page token needs `leads_retrieval`,
-`pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` and
-`ads_management`. The signature is checked with `META_APP_SECRET`.
+Once per Meta app: point the Page webhook (field `leadgen`) to
+`/api/meta/leadgen` and use the verify token from Setup. The signature is
+checked with `META_APP_SECRET`.
+
+Per hospital: **Connect Facebook Page** in Setup. The owner signs in at Meta and
+picks the Page. The app is then subscribed to its new leads and the Page's
+token is saved encrypted. It needs:
+
+- `META_APP_ID` and `META_APP_SECRET` on the server.
+- `https://YOUR-CRM/api/meta/page-login/callback` under the app's **Valid OAuth
+  Redirect URIs**. The address comes from `NEXT_PUBLIC_SITE_URL` if that is set.
+- The permissions `leads_retrieval`, `pages_manage_metadata`, `pages_show_list`
+  and `pages_read_engagement`. With Facebook Login for Business they belong in
+  a login configuration, whose ID goes in `META_LOGIN_CONFIG_ID`.
+
+A Page token can also be entered by hand. The campaign name on a lead needs
+`ads_management` too; without it only the ad's ID is saved.
 
 ## Outcomes to Meta
 
